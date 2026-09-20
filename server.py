@@ -15,6 +15,7 @@ from flask import Flask, jsonify, request, send_file
 import api_v1
 from config import load_config
 from database import TransactionDB
+from insights import Insights
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -29,6 +30,7 @@ except ValueError as e:
     cfg = None
 
 _default_owner = cfg.accounts[0].owner if cfg and cfg.accounts else ""
+_insights = Insights(db) if db is not None else None
 
 # API v1 — token-authenticated, for agents and scripts. The unauthenticated /api
 # routes above it stay as they are: the dashboard runs in a browser with no token to
@@ -300,6 +302,41 @@ def clear_txn_category(txn_id):
     if db is None:
         return jsonify({"error": "No database"}), 500
     return jsonify({"ok": db.clear_transaction_override(txn_id)})
+
+
+@app.route("/api/insights/overview")
+def insights_overview():
+    """Monthly totals, and how the latest complete month compares.
+
+    `completeness` says which months are whole. A month missing an account's billing
+    batch is reported but never used as a baseline — see insights.py for why a partial
+    month cannot simply be scaled up.
+    """
+    if _insights is None:
+        return jsonify({"error": "No database"}), 500
+    owner = request.args.get("owner") or None
+    months = int(request.args.get("months", 12))
+    return jsonify(_insights.monthly_overview(owner=owner, months=months))
+
+
+@app.route("/api/insights/trends")
+def insights_trends():
+    """Per category: the latest complete month against its own recent median."""
+    if _insights is None:
+        return jsonify([])
+    owner = request.args.get("owner") or None
+    lookback = int(request.args.get("lookback", 6))
+    return jsonify(_insights.category_trends(owner=owner, lookback=lookback))
+
+
+@app.route("/api/insights/anomalies")
+def insights_anomalies():
+    """Charges and category movements worth a second look, most severe first."""
+    if _insights is None:
+        return jsonify([])
+    owner = request.args.get("owner") or None
+    month = request.args.get("month") or None
+    return jsonify(_insights.anomalies(owner=owner, month=month))
 
 
 @app.route("/api/reset", methods=["POST"])

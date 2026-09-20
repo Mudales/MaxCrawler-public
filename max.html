@@ -77,6 +77,45 @@
     .view-tab { flex:1; padding:12px 8px; font-size:14px; }
   }
 
+  /* insights */
+  .ins-hero { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:8px; }
+  .ins-stat { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+  .ins-stat .is-label { font-size:11px; color:var(--text-muted); margin-bottom:6px; }
+  .ins-stat .is-value { font-size:22px; font-weight:600; }
+  .ins-stat .is-sub   { font-size:11px; color:var(--text-muted); margin-top:4px; }
+  .delta-up   { color:var(--accent3); }
+  .delta-down { color:var(--accent2); }
+  .ins-note {
+    background:rgba(255,166,62,.1); border:1px solid rgba(255,166,62,.35);
+    border-radius:10px; padding:10px 13px; font-size:12px; color:var(--text);
+    margin-bottom:14px;
+  }
+  .ins-row {
+    display:grid; grid-template-columns:1fr auto auto; gap:12px; align-items:center;
+    padding:11px 0; border-bottom:1px solid var(--border);
+  }
+  .ins-row:last-child { border-bottom:none; }
+  .ins-row .ir-name { font-size:13px; }
+  .ins-row .ir-base { font-size:11px; color:var(--text-muted); }
+  .ins-row .ir-val  { font-size:14px; font-weight:600; text-align:end; }
+  .ins-row .ir-pct  { font-size:12px; min-width:66px; text-align:end; }
+  .anom {
+    display:flex; gap:11px; align-items:flex-start; padding:12px 0;
+    border-bottom:1px solid var(--border);
+  }
+  .anom:last-child { border-bottom:none; }
+  .anom .an-dot { width:8px; height:8px; border-radius:50%; margin-top:6px; flex-shrink:0; }
+  .anom .an-msg { font-size:13px; line-height:1.5; }
+  .anom .an-meta { font-size:11px; color:var(--text-muted); margin-top:3px; }
+  .an-sev-high { background:var(--accent3); }
+  .an-sev-mid  { background:#ffa63e; }
+  .an-sev-low  { background:var(--text-muted); }
+  .ins-empty { padding:26px; text-align:center; color:var(--text-muted); font-size:13px; }
+  @media (max-width:800px) {
+    .ins-row { grid-template-columns:1fr auto; }
+    .ins-row .ir-pct { grid-column:2; }
+  }
+
   /* month select */
   .month-select {
     background:var(--card); border:1px solid var(--border); color:var(--text);
@@ -550,6 +589,8 @@
             aria-controls="tab-main" onclick="switchTab('main')">סקירה</button>
     <button class="view-tab" id="tabbtn-cats" role="tab" aria-selected="false"
             aria-controls="tab-cats" onclick="switchTab('cats')">קטגוריות<span class="vt-count" id="tabCatsCount"></span></button>
+    <button class="view-tab" id="tabbtn-insights" role="tab" aria-selected="false"
+            aria-controls="tab-insights" onclick="switchTab('insights')">תובנות<span class="vt-count" id="tabInsCount"></span></button>
   </div>
 
 <section class="tab-panel" id="tab-main" role="tabpanel" aria-labelledby="tabbtn-main">
@@ -600,6 +641,26 @@
 <section class="tab-panel" id="tab-cats" role="tabpanel" aria-labelledby="tabbtn-cats" hidden>
   <div class="section-title">קטגוריות — סכום וחלוקה חודשית</div>
   <div class="cat-grid" id="catGrid"></div>
+</section>
+
+<section class="tab-panel" id="tab-insights" role="tabpanel" aria-labelledby="tabbtn-insights" hidden>
+  <div id="insPartial"></div>
+
+  <div class="section-title">החודש האחרון המלא</div>
+  <div class="ins-hero" id="insHero"></div>
+
+  <div class="section-title">מגמות לפי קטגוריה</div>
+  <div class="chart-card">
+    <div class="rank-head">
+      <div class="rank-meta">מול חציון החודשים הקודמים — לא מול החודש שעבר בלבד</div>
+    </div>
+    <div id="insTrends"></div>
+  </div>
+
+  <div class="section-title">חריגות</div>
+  <div class="chart-card">
+    <div id="insAnomalies"></div>
+  </div>
 </section>
 </div>
 
@@ -841,6 +902,7 @@ function buildPersonTabs() {
 }
 
 function setPerson(name) {
+  insightsLoaded = false;   // insights are per-person; recompute on the next visit
   activePerson = name;
   buildPersonTabs();
   render();
@@ -990,13 +1052,14 @@ let activeTab = 'main';
 
 function switchTab(name) {
   activeTab = name;
-  for (const t of ['main', 'cats']) {
+  for (const t of ['main', 'cats', 'insights']) {
     const panel = document.getElementById(`tab-${t}`);
     const btn   = document.getElementById(`tabbtn-${t}`);
     panel.hidden = (t !== name);
     btn.classList.toggle('active', t === name);
     btn.setAttribute('aria-selected', String(t === name));
   }
+  if (name === 'insights') loadInsights();
   // Remembering the tab is a per-viewer convenience; a browser that refuses
   // storage (private window, blocked site data) must not break the tab itself.
   try { localStorage.setItem('maxTab', name); } catch (e) { /* ignore */ }
@@ -1010,10 +1073,110 @@ let initialising = false;
 function restoreTab() {
   let saved = null;
   try { saved = localStorage.getItem('maxTab'); } catch (e) { /* ignore */ }
-  if (saved !== 'cats' && saved !== 'main') return;
+  if (!['cats', 'main', 'insights'].includes(saved)) return;
   initialising = true;
   switchTab(saved);
   initialising = false;
+}
+
+
+// ── insights ──────────────────────────────────────────────────────────────────
+// Fetched on demand rather than with the initial payload: the comparisons run over
+// the whole history and only matter once this tab is actually open.
+let insightsLoaded = false;
+
+async function loadInsights(force = false) {
+  if (insightsLoaded && !force) return;
+  // activePerson is '' for the combined view; the API treats a missing owner the same way.
+  const owner = activePerson ? `?owner=${encodeURIComponent(activePerson)}` : '';
+  document.getElementById('insTrends').innerHTML = '<div class="ins-empty">טוען…</div>';
+  try {
+    const [ov, trends, anomalies] = await Promise.all([
+      fetch(`/api/insights/overview${owner}`).then(r => r.json()),
+      fetch(`/api/insights/trends${owner}`).then(r => r.json()),
+      fetch(`/api/insights/anomalies${owner}`).then(r => r.json()),
+    ]);
+    renderInsights(ov, trends, anomalies);
+    insightsLoaded = true;
+  } catch (e) {
+    document.getElementById('insTrends').innerHTML =
+      `<div class="ins-empty" style="color:var(--accent3)">שגיאה: ${escHtml(e.message)}</div>`;
+  }
+}
+
+function deltaClass(pct) {
+  // Spending more is the thing to notice, so up is the alert colour, not "good".
+  if (pct === null || pct === undefined) return '';
+  return pct > 0 ? 'delta-up' : pct < 0 ? 'delta-down' : '';
+}
+
+function pctText(pct) {
+  if (pct === null || pct === undefined) return 'חדש';
+  return `${pct > 0 ? '↑' : pct < 0 ? '↓' : ''} ${Math.abs(pct).toFixed(0)}%`;
+}
+
+function renderInsights(ov, trends, anomalies) {
+  // A month still waiting on an account is shown, but never compared — billing
+  // arrives in batches, so a partial month cannot be scaled up to a full one.
+  const partials = Object.entries(ov.completeness.partial || {});
+  document.getElementById('insPartial').innerHTML = partials.length
+    ? partials.map(([m, owners]) => {
+        const who = owners.length ? owners.join(', ') : 'חיובים נוספים';
+        const row = (ov.months || []).find(x => x.month === m);
+        return `<div class="ins-note">⏳ <b>${fmtMonth(m)}</b> עדיין לא הושלם — ממתין ל${escHtml(who)}.
+          ${row ? `נכון לעכשיו ₪${fmt0(row.total)}.` : ''} לא נכלל בהשוואות.</div>`;
+      }).join('')
+    : '';
+
+  const L = ov.latest;
+  document.getElementById('insHero').innerHTML = !L ? '' : `
+    <div class="ins-stat">
+      <div class="is-label">${fmtMonth(L.month)}</div>
+      <div class="is-value">₪${fmt0(L.total)}</div>
+      <div class="is-sub">${L.count} עסקאות</div>
+    </div>
+    <div class="ins-stat">
+      <div class="is-label">מול החודש הקודם</div>
+      <div class="is-value ${deltaClass(L.mom_pct)}">${pctText(L.mom_pct)}</div>
+      <div class="is-sub">${L.prev_total !== null ? `${fmtMonth(L.prev_month)} · ₪${fmt0(L.prev_total)}` : 'אין נתון'}</div>
+    </div>
+    <div class="ins-stat">
+      <div class="is-label">מול אותו חודש אשתקד</div>
+      <div class="is-value ${deltaClass(L.yoy_pct)}">${L.yoy_pct !== null ? pctText(L.yoy_pct) : '—'}</div>
+      <div class="is-sub">${L.year_ago_total !== null ? `${fmtMonth(L.year_ago_month)} · ₪${fmt0(L.year_ago_total)}` : 'אין חודש מקביל'}</div>
+    </div>
+    <div class="ins-stat">
+      <div class="is-label">מול חציון 12 חודשים</div>
+      <div class="is-value ${deltaClass(L.vs_median_pct)}">${L.vs_median_pct !== null ? pctText(L.vs_median_pct) : '—'}</div>
+      <div class="is-sub">${L.median_12m !== null ? `חציון ₪${fmt0(L.median_12m)}` : ''}</div>
+    </div>`;
+
+  const material = trends.filter(t => t.material);
+  document.getElementById('insTrends').innerHTML = material.length
+    ? material.map(t => `
+        <div class="ins-row">
+          <div>
+            <div class="ir-name">${escHtml(t.category_name)}</div>
+            <div class="ir-base">חציון ₪${fmt0(t.baseline_median)} · ${t.months_of_history} חודשי היסטוריה</div>
+          </div>
+          <div class="ir-val">₪${fmt0(t.total)}</div>
+          <div class="ir-pct ${deltaClass(t.pct)}">${pctText(t.pct)}</div>
+        </div>`).join('')
+    : '<div class="ins-empty">אין שינוי מהותי בקטגוריות החודש</div>';
+
+  const sev = s => s >= 60 ? 'an-sev-high' : s >= 30 ? 'an-sev-mid' : 'an-sev-low';
+  document.getElementById('insAnomalies').innerHTML = anomalies.length
+    ? anomalies.map(a => `
+        <div class="anom">
+          <div class="an-dot ${sev(a.severity)}"></div>
+          <div>
+            <div class="an-msg">${escHtml(a.message)}</div>
+            <div class="an-meta">${a.date}${a.category_name ? ' · ' + escHtml(a.category_name) : ''}</div>
+          </div>
+        </div>`).join('')
+    : '<div class="ins-empty">לא נמצאו חריגות בחודש האחרון</div>';
+
+  document.getElementById('tabInsCount').textContent = anomalies.length || '';
 }
 
 // ── KPIs ──────────────────────────────────────────────────────────────────────
@@ -1643,6 +1806,7 @@ async function deleteManual(id) {
 }
 
 async function reloadData() {
+  insightsLoaded = false;   // totals moved; the insights tab must recompute
   allTxns = await fetch('/api/transactions').then(r=>r.json());
   render();
 }

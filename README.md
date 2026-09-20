@@ -21,6 +21,9 @@ Nothing leaves the machine it runs on except the calls to MAX itself.
 - **Refunds and pending charges handled honestly** — refunds are labelled rather than
   silently netted away, and not-yet-billed authorisations are excluded from totals
   instead of sitting in an empty month.
+- **Insights** — month-over-month and year-over-year comparison, category trends
+  against their own medians, and outlier detection that accounts for MAX billing in
+  batches rather than continuously. See [docs/INSIGHTS.md](docs/INSIGHTS.md).
 - **API v1** with bearer auth and idempotent writes — see [docs/API.md](docs/API.md).
 - **Migrations** with an automatic backup before every run.
 
@@ -124,6 +127,17 @@ not the page) and `next_offset`, `null` on the last page.
 
 `group_by` on `/summary`: `category`, `merchant`, `owner`, `month`.
 
+### Insights
+
+```bash
+curl -s -H "Authorization: Bearer $TOKEN" "$API/insights/overview"
+curl -s -H "Authorization: Bearer $TOKEN" "$API/insights/anomalies"
+```
+
+`overview` carries a `completeness` block. **Check it before using any month's figure**
+— MAX bills in batches, so a month can be missing one account entirely. A month listed
+under `partial` is reported but never used as a baseline.
+
 ### Writing
 
 ```bash
@@ -186,8 +200,8 @@ Also available from the dashboard's ☰ menu.
 
 ## Dashboard
 
-Two tabs: **סקירה** (summary, category breakdown, transactions) and **קטגוריות**
-(per-category cards with monthly bars). Everything else — sync, recurring expenses,
+Three tabs: **סקירה** (summary, category breakdown, transactions), **קטגוריות**
+(per-category cards with monthly bars) and **תובנות** (trends and anomalies). Everything else — sync, recurring expenses,
 merchant rules, category editing, CSV export, the reset — lives in the ☰ drawer.
 
 Reset is behind a typed confirmation and takes a backup first.
@@ -202,11 +216,12 @@ MaxCrawler/
 ├── merchants.py        — stable merchant identity
 ├── database.py         — SQLite storage and queries
 ├── migrations.py       — ordered schema migrations, backup before each run
+├── insights.py         — trends, comparisons, outlier detection
 ├── api_v1.py           — token-authenticated REST API
 ├── server.py           — Flask app
 ├── sync.py             — CLI sync
 ├── max.html            — dashboard (vanilla JS, no external libraries)
-└── docs/               — DATA-MODEL, CATEGORIES, MIGRATIONS, API, UI
+└── docs/               — DATA-MODEL, CATEGORIES, MIGRATIONS, API, UI, INSIGHTS
 ```
 
 ## Data safety

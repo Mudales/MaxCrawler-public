@@ -45,6 +45,8 @@ from functools import wraps
 
 from flask import Blueprint, jsonify, request
 
+from insights import Insights
+
 logger = logging.getLogger(__name__)
 
 API_VERSION = "1.0.0"
@@ -52,12 +54,14 @@ API_VERSION = "1.0.0"
 bp = Blueprint("api_v1", __name__, url_prefix="/api/v1")
 
 _db = None
+_insights = None
 
 
 def init(db):
     """Bind the blueprint to a TransactionDB. Called once from server.py."""
-    global _db
+    global _db, _insights
     _db = db
+    _insights = Insights(db)
     return bp
 
 
@@ -327,6 +331,42 @@ def summary():
     return jsonify({"group_by": request.args.get("group_by", "category"), "rows": rows})
 
 
+@bp.route("/insights/overview")
+@require_token
+def insights_overview():
+    """Monthly totals plus how the latest complete month compares.
+
+    Read `completeness` before using any figure: a month missing an account's billing
+    batch is reported but is not a valid baseline, and is never used as one here.
+    """
+    return jsonify(_insights.monthly_overview(
+        owner=request.args.get("owner") or None,
+        months=_int_arg("months", 12)))
+
+
+@bp.route("/insights/trends")
+@require_token
+def insights_trends():
+    """Per category: latest complete month against its own recent median.
+
+    Rows carry `enough_history` and `material`. A row with `enough_history: false` has
+    too few months behind it for the percentage to mean anything — it is returned for
+    completeness, not as a finding.
+    """
+    return jsonify(_insights.category_trends(
+        owner=request.args.get("owner") or None,
+        lookback=_int_arg("lookback", 6)))
+
+
+@bp.route("/insights/anomalies")
+@require_token
+def insights_anomalies():
+    """Unusual charges and category movements, most severe first."""
+    return jsonify(_insights.anomalies(
+        owner=request.args.get("owner") or None,
+        month=request.args.get("month") or None))
+
+
 @bp.route("/stats")
 @require_token
 def stats():
@@ -416,5 +456,8 @@ def _spec() -> dict:
                 param("owner", "Account owner name"),
             ]}},
             "/stats": {"get": {"summary": "Row counts and date range"}},
+            "/insights/overview": {"get": {"summary": "Monthly totals and month-over-month comparison"}},
+            "/insights/trends": {"get": {"summary": "Per-category movement vs its own median"}},
+            "/insights/anomalies": {"get": {"summary": "Unusual charges, most severe first"}},
         },
     }
