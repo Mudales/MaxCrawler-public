@@ -338,10 +338,14 @@ def insights_overview():
 
     Read `completeness` before using any figure: a month missing an account's billing
     batch is reported but is not a valid baseline, and is never used as one here.
+
+    `?month=YYYY-MM` reports on any past month rather than the latest complete one.
+    A requested month is honoured even if incomplete; `latest.is_partial` says so.
     """
     return jsonify(_insights.monthly_overview(
         owner=request.args.get("owner") or None,
-        months=_int_arg("months", 12)))
+        months=_int_arg("months", 12),
+        month=request.args.get("month") or None))
 
 
 @bp.route("/insights/trends")
@@ -352,10 +356,14 @@ def insights_trends():
     Rows carry `enough_history` and `material`. A row with `enough_history: false` has
     too few months behind it for the percentage to mean anything — it is returned for
     completeness, not as a finding.
+
+    `?month=YYYY-MM` works backwards through the history; the baseline is always built
+    from complete months strictly before the target.
     """
     return jsonify(_insights.category_trends(
         owner=request.args.get("owner") or None,
-        lookback=_int_arg("lookback", 6)))
+        lookback=_int_arg("lookback", 6),
+        month=request.args.get("month") or None))
 
 
 @bp.route("/insights/anomalies")

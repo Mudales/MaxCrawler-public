@@ -98,6 +98,26 @@ would read as a finding.
 spending. The UI shows that as "חדש" rather than a division by zero dressed up as
 infinity.
 
+## Any month, not just the latest
+
+All three endpoints take `?month=YYYY-MM` and default to the most recent complete
+month. The dashboard wires this to the header's month selector, so the whole page
+talks about the same month; "כל הזמן" means the latest complete one.
+
+Baselines are always built from complete months **strictly before** the target, so
+asking about June 2024 compares it against May 2024 and June 2023 — never against
+anything that happened afterwards.
+
+A requested month is honoured even when it is incomplete, because the caller asked for
+it, but the response says so:
+
+```json
+"latest": { "month": "2026-10", "is_partial": true, "awaiting": ["דני"] }
+```
+
+The UI labels that month "(חלקי)" and warns that comparisons against it are not
+reliable, rather than presenting a half month as a full one.
+
 ## API
 
 | Endpoint | Returns |
@@ -106,7 +126,8 @@ infinity.
 | `GET /api/insights/trends` | Per-category movement against its own median |
 | `GET /api/insights/anomalies` | Flags, most severe first |
 
-All three take `?owner=` to scope to one account. The same three exist under
+All three take `?owner=` to scope to one account and `?month=YYYY-MM` to pick the
+month reported on. The same three exist under
 `/api/v1/insights/...` behind the bearer token — see [API.md](API.md).
 
 **Read `completeness` before using any figure.** A month listed under `partial` is

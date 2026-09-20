@@ -646,7 +646,7 @@
 <section class="tab-panel" id="tab-insights" role="tabpanel" aria-labelledby="tabbtn-insights" hidden>
   <div id="insPartial"></div>
 
-  <div class="section-title">החודש האחרון המלא</div>
+  <div class="section-title" id="insHeroTitle">החודש הנבחר</div>
   <div class="ins-hero" id="insHero"></div>
 
   <div class="section-title">מגמות לפי קטגוריה</div>
@@ -906,6 +906,7 @@ function setPerson(name) {
   activePerson = name;
   buildPersonTabs();
   render();
+  if (activeTab === 'insights') loadInsights(true);
 }
 
 function buildSyncOwnerSelect() {
@@ -933,7 +934,13 @@ function bootstrap() {
   gmSel.innerHTML = '<option value="">כל הזמן</option>' +
     months.map(m => `<option value="${m}">${fmtMonth(m)}</option>`).join('');
   gmSel.value = months.includes(curMonth) ? curMonth : (months[0] || '');
-  gmSel.onchange = render;
+  gmSel.onchange = () => {
+    render();
+    // The insights tab reads the same selector; refresh it if it is what's on screen,
+    // and otherwise let the next visit pick up the change.
+    insightsLoaded = false;
+    if (activeTab === 'insights') loadInsights(true);
+  };
 
   // table filter dropdowns
   const cards = [...new Set(allTxns.map(t => t.card_number).filter(Boolean))].sort();
@@ -1085,16 +1092,27 @@ function restoreTab() {
 // the whole history and only matter once this tab is actually open.
 let insightsLoaded = false;
 
+// Which month the insights describe. Follows the header selector so the whole
+// dashboard talks about the same month; "כל הזמן" means the latest complete one.
+let insightsMonth = null;
+
 async function loadInsights(force = false) {
-  if (insightsLoaded && !force) return;
+  const wanted = document.getElementById('globalMonth')?.value || '';
+  if (insightsLoaded && !force && wanted === insightsMonth) return;
+  insightsMonth = wanted;
+
+  const p = new URLSearchParams();
   // activePerson is '' for the combined view; the API treats a missing owner the same way.
-  const owner = activePerson ? `?owner=${encodeURIComponent(activePerson)}` : '';
+  if (activePerson) p.set('owner', activePerson);
+  if (wanted) p.set('month', wanted);
+  const qs = p.toString() ? `?${p}` : '';
+
   document.getElementById('insTrends').innerHTML = '<div class="ins-empty">טוען…</div>';
   try {
     const [ov, trends, anomalies] = await Promise.all([
-      fetch(`/api/insights/overview${owner}`).then(r => r.json()),
-      fetch(`/api/insights/trends${owner}`).then(r => r.json()),
-      fetch(`/api/insights/anomalies${owner}`).then(r => r.json()),
+      fetch(`/api/insights/overview${qs}`).then(r => r.json()),
+      fetch(`/api/insights/trends${qs}`).then(r => r.json()),
+      fetch(`/api/insights/anomalies${qs}`).then(r => r.json()),
     ]);
     renderInsights(ov, trends, anomalies);
     insightsLoaded = true;
@@ -1116,22 +1134,28 @@ function pctText(pct) {
 }
 
 function renderInsights(ov, trends, anomalies) {
-  // A month still waiting on an account is shown, but never compared — billing
-  // arrives in batches, so a partial month cannot be scaled up to a full one.
-  const partials = Object.entries(ov.completeness.partial || {});
-  document.getElementById('insPartial').innerHTML = partials.length
-    ? partials.map(([m, owners]) => {
-        const who = owners.length ? owners.join(', ') : 'חיובים נוספים';
-        const row = (ov.months || []).find(x => x.month === m);
-        return `<div class="ins-note">⏳ <b>${fmtMonth(m)}</b> עדיין לא הושלם — ממתין ל${escHtml(who)}.
-          ${row ? `נכון לעכשיו ₪${fmt0(row.total)}.` : ''} לא נכלל בהשוואות.</div>`;
-      }).join('')
-    : '';
-
   const L = ov.latest;
+
+  // Two different warnings. If the month being reported is itself unfinished, that
+  // changes how to read every number on the page and is said first. Otherwise, a
+  // later unfinished month is worth a quieter mention so its absence is not a
+  // surprise — billing arrives in batches, so a partial month cannot be scaled up.
+  const notes = [];
+  if (L && L.is_partial) {
+    const who = (L.awaiting || []).length ? L.awaiting.join(', ') : 'חיובים נוספים';
+    notes.push(`<div class="ins-note">⏳ <b>${fmtMonth(L.month)}</b> עדיין לא הושלם —
+      ממתין ל${escHtml(who)}. המספרים כאן חלקיים, וההשוואות מולם אינן אמינות.</div>`);
+  }
+  for (const [m, owners] of Object.entries(ov.completeness.partial || {})) {
+    if (L && m === L.month) continue;
+    const who = owners.length ? owners.join(', ') : 'חיובים נוספים';
+    notes.push(`<div class="ins-note">⏳ <b>${fmtMonth(m)}</b> טרם הושלם (ממתין
+      ל${escHtml(who)}) ולכן אינו משמש בהשוואות.</div>`);
+  }
+  document.getElementById('insPartial').innerHTML = notes.join('');
   document.getElementById('insHero').innerHTML = !L ? '' : `
     <div class="ins-stat">
-      <div class="is-label">${fmtMonth(L.month)}</div>
+      <div class="is-label">${fmtMonth(L.month)}${L.is_partial ? ' (חלקי)' : ''}</div>
       <div class="is-value">₪${fmt0(L.total)}</div>
       <div class="is-sub">${L.count} עסקאות</div>
     </div>

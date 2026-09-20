@@ -131,8 +131,11 @@ not the page) and `next_offset`, `null` on the last page.
 
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" "$API/insights/overview"
-curl -s -H "Authorization: Bearer $TOKEN" "$API/insights/anomalies"
+curl -s -H "Authorization: Bearer $TOKEN" "$API/insights/anomalies?month=2025-12"
 ```
+
+All three insights endpoints take `?month=YYYY-MM` and work backwards through the whole
+history, defaulting to the most recent complete month.
 
 `overview` carries a `completeness` block. **Check it before using any month's figure**
 — MAX bills in batches, so a month can be missing one account entirely. A month listed

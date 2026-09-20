@@ -316,7 +316,8 @@ def insights_overview():
         return jsonify({"error": "No database"}), 500
     owner = request.args.get("owner") or None
     months = int(request.args.get("months", 12))
-    return jsonify(_insights.monthly_overview(owner=owner, months=months))
+    month = request.args.get("month") or None
+    return jsonify(_insights.monthly_overview(owner=owner, months=months, month=month))
 
 
 @app.route("/api/insights/trends")
@@ -326,7 +327,8 @@ def insights_trends():
         return jsonify([])
     owner = request.args.get("owner") or None
     lookback = int(request.args.get("lookback", 6))
-    return jsonify(_insights.category_trends(owner=owner, lookback=lookback))
+    month = request.args.get("month") or None
+    return jsonify(_insights.category_trends(owner=owner, lookback=lookback, month=month))
 
 
 @app.route("/api/insights/anomalies")

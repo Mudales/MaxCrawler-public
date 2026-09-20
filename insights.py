@@ -155,14 +155,43 @@ class Insights:
 
         return {"all_months": months, "complete": complete, "partial": partial}
 
+
+    @staticmethod
+    def _resolve_target(completeness, requested):
+        """Which month to report on, and whether it is safe to compare.
+
+        `requested` is a YYYY-MM from the caller, or None for "the most recent month
+        worth reporting". A requested month is honoured even when it is incomplete —
+        the caller asked for it — but the return value says so, so the UI can label it
+        instead of quietly presenting a half month as a full one.
+
+        Returns (month, is_partial, awaiting) or (None, False, []) when there is
+        nothing to report.
+        """
+        comp = completeness["complete"]
+        partial = completeness["partial"]
+        if requested:
+            if requested not in completeness["all_months"]:
+                return None, False, []
+            return requested, requested in partial, partial.get(requested, [])
+        if comp:
+            return comp[-1], False, []
+        return None, False, []
+
     # ── overview ──────────────────────────────────────────────────────────────
 
-    def monthly_overview(self, owner=None, months=12) -> dict:
-        """Totals per month, plus how the latest complete month compares.
+    def monthly_overview(self, owner=None, months=12, month=None) -> dict:
+        """Totals per month, plus how one month compares against its own history.
 
-        Comparisons are against the previous complete month and against the same month
-        a year earlier. Both are reported as `null` when the counterpart is missing or
-        incomplete, rather than compared against a partial figure.
+        `month` selects which month to report on (YYYY-MM); the default is the most
+        recent complete one. Any past month can be asked for, so the comparison works
+        backwards through the whole history and not only on the newest data.
+
+        Comparisons are against the previous **complete** month and the same month a
+        year earlier. Either is reported as `null` when the counterpart is missing or
+        itself incomplete — never compared against a partial figure, since a month
+        missing one account's billing batch is not a smaller month, it is an unfinished
+        one.
         """
         rows = self._rows(owner)
         if not rows:
@@ -186,13 +215,18 @@ class Insights:
 
         latest = None
         comp = completeness["complete"]
-        if comp:
-            cur = comp[-1]
-            prev = comp[-2] if len(comp) > 1 else None
+        cur, is_partial, awaiting = self._resolve_target(completeness, month)
+        if cur:
+            # Baselines only ever use complete months strictly before the target, so a
+            # requested month never compares itself against a later one.
+            earlier = [m for m in comp if m < cur]
+            prev = earlier[-1] if earlier else None
             year_ago = f"{int(cur[:4]) - 1}{cur[4:]}"
-            baseline = [totals[m] for m in comp[-13:-1]]
+            baseline = [totals[m] for m in earlier[-12:]]
             latest = {
                 "month": cur,
+                "is_partial": is_partial,
+                "awaiting": awaiting,
                 "total": round(totals[cur], 2),
                 "count": counts[cur],
                 "prev_month": prev,
@@ -209,8 +243,13 @@ class Insights:
 
     # ── category trends ───────────────────────────────────────────────────────
 
-    def category_trends(self, owner=None, lookback=6) -> list:
-        """Per category: the latest complete month against its own recent median.
+    def category_trends(self, owner=None, lookback=6, month=None) -> list:
+        """Per category: one month against its own recent median.
+
+        `month` defaults to the most recent complete month; pass a YYYY-MM to look at
+        any earlier one. The baseline always comes from complete months strictly before
+        the target, so asking about a past month compares it against what was known
+        then, not against everything since.
 
         The baseline is the median of up to `lookback` preceding complete months, so a
         single unusual month does not reset what "normal" means. Categories with fewer
@@ -222,9 +261,10 @@ class Insights:
             return []
         completeness = self.month_completeness(rows)
         comp = completeness["complete"]
-        if not comp:
+        current, _is_partial, _awaiting = self._resolve_target(completeness, month)
+        if not current:
             return []
-        current = comp[-1]
+        earlier = [m for m in comp if m < current]
 
         by_cat_month = defaultdict(lambda: defaultdict(float))
         names = {}
@@ -235,8 +275,8 @@ class Insights:
 
         out = []
         for cid, per_month in by_cat_month.items():
-            history = [per_month.get(m, 0.0) for m in comp[-(lookback + 1):-1]]
-            months_seen = len([m for m in comp if per_month.get(m)])
+            history = [per_month.get(m, 0.0) for m in earlier[-lookback:]]
+            months_seen = len([m for m in comp if m <= current and per_month.get(m)])
             cur_total = per_month.get(current, 0.0)
             baseline = _median(history) if history else 0.0
             delta = cur_total - baseline
@@ -260,7 +300,8 @@ class Insights:
                 "enough_history": enough,
                 "direction": ("up" if delta > 0 else "down" if delta < 0 else "flat"),
                 "material": bool(material and enough),
-                "history": [round(per_month.get(m, 0.0), 2) for m in comp[-(lookback + 1):]],
+                "history": [round(per_month.get(m, 0.0), 2)
+                            for m in (earlier[-lookback:] + [current])],
             })
 
         out.sort(key=lambda d: -abs(d["delta"]))
@@ -280,9 +321,9 @@ class Insights:
             return []
         completeness = self.month_completeness(rows)
         comp = completeness["complete"]
-        if not comp:
+        target, _is_partial, _awaiting = self._resolve_target(completeness, month)
+        if not target:
             return []
-        target = month or comp[-1]
 
         charges = [r for r in rows if r.get("txn_type") != "refund" and (r["amount"] or 0) > 0]
         in_month = [r for r in charges if _ym(r["activity_date"]) == target]
