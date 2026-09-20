@@ -190,22 +190,85 @@
   /* sync log */
   .log-pre { background:#0a0c12; border-radius:8px; padding:12px; font-size:11px; font-family:monospace; white-space:pre-wrap; max-height:240px; overflow-y:auto; color:var(--accent2); margin-bottom:12px; }
 
-  /* kebab menu */
-  .kebab-wrap { position:relative; }
-  .kebab-btn  { font-size:20px; line-height:1; padding:4px 12px; letter-spacing:1px; }
-  .kebab-dropdown {
-    display:none; position:absolute; top:calc(100% + 6px); left:0;
-    background:var(--card); border:1px solid var(--border); border-radius:10px;
-    box-shadow:0 6px 24px rgba(0,0,0,.5); min-width:190px; z-index:300; padding:6px;
+  /* side drawer — replaces the kebab. Slides in from the left, under the ☰ button,
+     so the panel appears on the same side as the control that opened it. */
+  .hamburger-btn { font-size:19px; line-height:1; padding:6px 12px; }
+  .drawer-scrim {
+    position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:300;
+    opacity:0; pointer-events:none; transition:opacity .2s ease;
   }
-  .kebab-dropdown.open { display:block; }
-  .kebab-dropdown button {
-    display:flex; width:100%; padding:10px 14px; gap:10px; align-items:center;
-    background:transparent; border:none; color:var(--text); cursor:pointer;
-    border-radius:7px; font-size:13px; font-family:inherit; text-align:right;
+  .drawer-scrim.open { opacity:1; pointer-events:auto; }
+  .drawer {
+    position:fixed; top:0; left:0; height:100%; width:292px; max-width:86vw;
+    background:var(--card); border-right:1px solid var(--border); z-index:301;
+    transform:translateX(-100%); transition:transform .22s ease;
+    display:flex; flex-direction:column; overflow-y:auto;
+    padding-bottom:env(safe-area-inset-bottom);
   }
-  .kebab-dropdown button:hover { background:var(--card-hover); }
-  .kebab-sep { border:none; border-top:1px solid var(--border); margin:5px 0; }
+  .drawer.open { transform:translateX(0); }
+  .drawer-head {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px; border-bottom:1px solid var(--border); flex-shrink:0;
+  }
+  .drawer-head h2 { font-size:15px; }
+  .drawer-close {
+    background:none; border:none; color:var(--text-muted);
+    font-size:22px; line-height:1; cursor:pointer; padding:0 4px;
+  }
+  .drawer-close:hover { color:var(--text); }
+  .drawer-section {
+    font-size:11px; color:var(--text-muted); padding:15px 16px 5px;
+    letter-spacing:.04em; text-transform:uppercase;
+  }
+  .drawer-item {
+    display:flex; align-items:center; gap:11px; width:100%;
+    padding:13px 16px; background:none; border:none; color:var(--text);
+    font:inherit; font-size:14px; text-align:start; cursor:pointer;
+  }
+  .drawer-item:hover, .drawer-item:focus-visible { background:var(--card-hover); outline:none; }
+  .drawer-item .di-icon { font-size:16px; width:22px; text-align:center; flex-shrink:0; }
+  .drawer-item .di-sub { font-size:11px; color:var(--text-muted); margin-inline-start:auto; }
+  .drawer-item.danger { color:var(--accent3); }
+  .drawer-foot {
+    margin-top:auto; padding:14px 16px; border-top:1px solid var(--border);
+    font-size:11px; color:var(--text-muted);
+  }
+  @media (max-width:800px) { .drawer-item { padding:15px 16px; font-size:15px; } }
+
+  /* merchant rules */
+  .merch-search {
+    width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text);
+    padding:9px 12px; border-radius:9px; font-size:13px; font-family:inherit; margin-bottom:12px;
+  }
+  .merch-row {
+    display:grid; grid-template-columns:1fr auto 150px; gap:10px; align-items:center;
+    padding:9px 0; border-bottom:1px solid var(--border);
+  }
+  .merch-row:last-child { border-bottom:none; }
+  .merch-name { font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .merch-meta { font-size:11px; color:var(--text-muted); }
+  .merch-badge {
+    display:inline-block; font-size:10px; padding:1px 6px; border-radius:20px;
+    background:rgba(255,107,138,.15); color:var(--accent3); margin-inline-start:6px;
+  }
+  .merch-badge.ruled { background:rgba(0,212,170,.15); color:var(--accent2); }
+  .merch-select {
+    background:var(--bg); border:1px solid var(--border); color:var(--text);
+    padding:6px 8px; border-radius:7px; font-size:12px; font-family:inherit; width:100%;
+  }
+  @media (max-width:800px) {
+    .merch-row { grid-template-columns:1fr auto; }
+    .merch-select { grid-column:1 / -1; }
+  }
+
+  /* danger zone */
+  .danger-box { border:1px solid var(--accent3); border-radius:11px; padding:15px; }
+  .danger-input {
+    width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text);
+    padding:9px 12px; border-radius:8px; font-size:14px; font-family:inherit;
+    margin-top:10px; text-align:center; letter-spacing:.08em;
+  }
+
 
   /* responsive table column hiding */
   .col-note, .col-owner, .col-source, .col-del { }
@@ -314,8 +377,6 @@
     .btn { padding:11px 16px; font-size:14px; min-height:44px; }
     .btn-danger { font-size:12px; padding:8px 12px; min-height:36px; }
     .btn-add { padding:11px 14px; }
-    .kebab-btn { min-width:44px; justify-content:center; padding:11px 12px; }
-    .kebab-dropdown button { padding:13px 14px; font-size:14px; }
     .person-tab { padding:10px 16px; font-size:13px; min-height:40px; }
     .month-select { padding:10px 12px; min-height:40px; }
 
@@ -417,19 +478,46 @@
   </div>
   <div class="header-actions">
     <button class="btn btn-success btn-add" onclick="openAddModal()">＋<span class="btn-add-label"> הוסף הוצאה</span></button>
-    <div class="kebab-wrap">
-      <button class="btn btn-ghost kebab-btn" onclick="toggleKebab(event)" title="פעולות נוספות" aria-label="פעולות נוספות">⋮</button>
-      <div class="kebab-dropdown" id="kebabMenu">
-        <button onclick="openSyncModal();closeKebab()">🔄 סנכרן</button>
-        <button onclick="openRecurringModal();closeKebab()">🔁 הוצאות קבועות</button>
-        <button onclick="openCatsModal();closeKebab()">⚙️ קטגוריות</button>
-        <button onclick="exportCSV();closeKebab()">📥 ייצוא CSV</button>
-        <hr class="kebab-sep">
-        <button onclick="openSyncModal();closeKebab()">🗑️ איפוס DB (בסנכרון)</button>
-      </div>
-    </div>
+    <button class="btn btn-ghost hamburger-btn" onclick="openDrawer()"
+            title="תפריט" aria-label="תפריט" aria-controls="drawer" aria-expanded="false" id="burgerBtn">☰</button>
   </div>
 </header>
+
+<!-- ═══ Side drawer ══════════════════════════════════════════════════ -->
+<div class="drawer-scrim" id="drawerScrim" onclick="closeDrawer()"></div>
+<nav class="drawer" id="drawer" aria-label="תפריט ראשי" aria-hidden="true">
+  <div class="drawer-head">
+    <h2>תפריט</h2>
+    <button class="drawer-close" onclick="closeDrawer()" aria-label="סגור תפריט">✕</button>
+  </div>
+
+  <div class="drawer-section">נתונים</div>
+  <button class="drawer-item" onclick="fromDrawer(openSyncModal)">
+    <span class="di-icon">🔄</span> סנכרון מ-MAX</button>
+  <button class="drawer-item" onclick="fromDrawer(openAddModal)">
+    <span class="di-icon">＋</span> הוספת הוצאה</button>
+  <button class="drawer-item" onclick="fromDrawer(openRecurringModal)">
+    <span class="di-icon">🔁</span> הוצאות קבועות</button>
+
+  <div class="drawer-section">קטגוריות</div>
+  <button class="drawer-item" onclick="fromDrawer(openMerchantsModal)">
+    <span class="di-icon">🏷️</span> קטגוריה לפי סוחר
+    <span class="di-sub" id="drawerRuleCount"></span></button>
+  <button class="drawer-item" onclick="fromDrawer(openCatsModal)">
+    <span class="di-icon">⚙️</span> עריכת קטגוריות</button>
+  <button class="drawer-item" onclick="fromDrawer(refreshCategories)">
+    <span class="di-icon">☁️</span> רענון שמות מ-MAX</button>
+
+  <div class="drawer-section">ייצוא</div>
+  <button class="drawer-item" onclick="fromDrawer(exportCSV)">
+    <span class="di-icon">📥</span> ייצוא CSV</button>
+
+  <div class="drawer-section">אזור מסוכן</div>
+  <button class="drawer-item danger" onclick="fromDrawer(openDangerModal)">
+    <span class="di-icon">🗑️</span> איפוס מסד הנתונים</button>
+
+  <div class="drawer-foot" id="drawerFoot">—</div>
+</nav>
 
 <div class="state-view" id="loadingView"><div class="spinner"></div><div>טוען נתונים…</div></div>
 <div class="state-view" id="emptyView" style="display:none">
@@ -596,6 +684,51 @@
 </div>
 
 <!-- ═══ Sync modal ════════════════════════════════════════════════════ -->
+<!-- ═══ Category per merchant ════════════════════════════════════════ -->
+<div class="overlay" id="merchOverlay">
+  <div class="modal wide">
+    <h3>🏷️ קטגוריה לפי סוחר</h3>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">
+      הקטגוריות מגיעות מ-MAX. שינוי כאן חל על <b>כל החיובים מאותו סוחר</b> — גם על אלה
+      שיסונכרנו בעתיד. סוחר מסומן ב-<span class="merch-badge">פיצול</span> קיבל יותר
+      מקטגוריה אחת מ-MAX.
+    </p>
+    <input class="merch-search" id="merchSearch" placeholder="🔍 חיפוש סוחר…"
+           oninput="renderMerchants()">
+    <div style="max-height:52vh;overflow-y:auto" id="merchList"></div>
+    <div class="modal-footer">
+      <span style="margin-inline-end:auto;font-size:11px;color:var(--text-muted)" id="merchCount"></span>
+      <button class="btn btn-ghost" onclick="closeMerchantsModal()">סגור</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Danger zone ══════════════════════════════════════════════════ -->
+<div class="overlay" id="dangerOverlay">
+  <div class="modal">
+    <h3>🗑️ איפוס מסד הנתונים</h3>
+    <div class="danger-box">
+      <div style="font-size:13px;margin-bottom:6px">הפעולה תמחק את כל העסקאות וההוצאות הידניות.</div>
+      <div style="font-size:12px;color:var(--text-muted)" id="dangerStats">—</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:8px">
+        גיבוי אוטומטי נשמר ל-<code>.backups/</code> לפני המחיקה. חוקי הסוחרים יישמרו.
+      </div>
+      <label style="margin-top:14px">להמשך, הקלד <b>אפס</b> בתיבה:</label>
+      <input class="danger-input" id="dangerConfirm" placeholder="אפס"
+             autocomplete="off" oninput="validateDanger()">
+    </div>
+    <label style="margin-top:12px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text)">
+      <input type="checkbox" id="dangerKeepCats" checked> שמור את הקטגוריות
+    </label>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeDangerModal()">ביטול</button>
+      <button class="btn" id="dangerBtn" disabled
+              style="background:#c0392b;color:#fff;opacity:.4;cursor:not-allowed"
+              onclick="confirmReset()">מחק הכל</button>
+    </div>
+  </div>
+</div>
+
 <div class="overlay" id="syncOverlay">
   <div class="modal">
     <h3>🔄 סנכרון נתונים מ-MAX</h3>
@@ -1493,15 +1626,215 @@ async function resetDB(keepCategories) {
   }
 }
 
-// ── kebab menu ────────────────────────────────────────────────────────────────
-function toggleKebab(evt) {
-  evt.stopPropagation();
-  document.getElementById('kebabMenu').classList.toggle('open');
-  setTimeout(() => document.addEventListener('click', closeKebab, { once:true }), 0);
+// ── side drawer ───────────────────────────────────────────────────────────────
+// Replaces the old kebab dropdown. Everything that used to live in the ⋮ menu is
+// here, grouped, plus the two screens that had no home: merchant rules and the
+// danger zone. A drawer scales with the feature list in a way a dropdown does not,
+// and its hit targets suit a thumb.
+function openDrawer() {
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('drawer').setAttribute('aria-hidden', 'false');
+  document.getElementById('drawerScrim').classList.add('open');
+  document.getElementById('burgerBtn').setAttribute('aria-expanded', 'true');
+  document.body.style.overflow = 'hidden';
+  updateDrawerMeta();
+  document.querySelector('.drawer .drawer-item')?.focus();
 }
-function closeKebab() {
-  document.getElementById('kebabMenu').classList.remove('open');
+
+function closeDrawer() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('drawer').setAttribute('aria-hidden', 'true');
+  document.getElementById('drawerScrim').classList.remove('open');
+  document.getElementById('burgerBtn').setAttribute('aria-expanded', 'false');
+  if (!document.querySelector('.overlay.visible')) document.body.style.overflow = '';
 }
+
+// Close the drawer, then run the action. Deferred a frame so the slide-out and the
+// modal opening don't fight over body overflow.
+function fromDrawer(fn) {
+  closeDrawer();
+  setTimeout(() => fn(), 180);
+}
+
+async function updateDrawerMeta() {
+  const foot = document.getElementById('drawerFoot');
+  try {
+    const s = await fetch('/api/stats').then(r => r.json());
+    foot.textContent = `${fmt0(s.total)} עסקאות · ${s.earliest} → ${s.latest}`
+      + (s.pending ? ` · ${s.pending} ממתינות` : '');
+  } catch { foot.textContent = '—'; }
+  try {
+    const rules = await fetch('/api/merchant-rules').then(r => r.json());
+    document.getElementById('drawerRuleCount').textContent =
+      rules.length ? `${rules.length} חוקים` : '';
+  } catch { /* the count is decoration; a failure here must not block the menu */ }
+}
+
+// ── category per merchant ─────────────────────────────────────────────────────
+// One decision here covers every charge from that shop, past and future. Merchants
+// are keyed by merchant_key (MAX's merchant number where it has one), not by display
+// name, so the same shop under two spellings is one row.
+let allMerchants = [];
+let merchantRules = {};
+
+async function openMerchantsModal() {
+  const list = document.getElementById('merchList');
+  list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted)">טוען…</div>';
+  document.getElementById('merchOverlay').classList.add('visible');
+  try {
+    const [merchants, rules] = await Promise.all([
+      fetch('/api/merchants?limit=500').then(r => r.json()),
+      fetch('/api/merchant-rules').then(r => r.json()),
+    ]);
+    allMerchants = merchants;
+    merchantRules = Object.fromEntries(rules.map(r => [r.merchant_key, r.category_id]));
+    renderMerchants();
+  } catch (e) {
+    list.innerHTML = `<div style="padding:20px;color:var(--accent3)">שגיאה: ${escHtml(e.message)}</div>`;
+  }
+}
+
+function closeMerchantsModal() {
+  document.getElementById('merchOverlay').classList.remove('visible');
+}
+
+function renderMerchants() {
+  const q = (document.getElementById('merchSearch').value || '').trim().toLowerCase();
+  const rows = allMerchants.filter(m =>
+    !q || (m.display_name || '').toLowerCase().includes(q));
+
+  const opts = allCategories.filter(c => c.active !== 0)
+    .map(c => `<option value="${c.id}">${escHtml(c.icon)} ${escHtml(c.name)}</option>`).join('');
+
+  document.getElementById('merchCount').textContent =
+    `${rows.length} מתוך ${allMerchants.length} סוחרים`;
+
+  document.getElementById('merchList').innerHTML = rows.map(m => {
+    const ruled = merchantRules[m.merchant_key];
+    const split = m.distinct_categories > 1
+      ? '<span class="merch-badge">פיצול</span>' : '';
+    const badge = ruled !== undefined
+      ? '<span class="merch-badge ruled">חוק</span>' : '';
+    const selected = ruled !== undefined ? ruled : null;
+    return `<div class="merch-row">
+      <div>
+        <div class="merch-name">${escHtml(m.display_name || '—')}${split}${badge}</div>
+        <div class="merch-meta">${m.txn_count} חיובים · ₪${fmt0(m.total)}</div>
+      </div>
+      <div class="merch-meta">${m.last_seen || ''}</div>
+      <select class="merch-select" onchange="setMerchantCat('${escAttr(m.merchant_key)}', this.value)">
+        <option value="">— לפי MAX —</option>
+        ${opts}
+      </select>
+    </div>`;
+  }).join('') || '<div style="padding:20px;text-align:center;color:var(--text-muted)">אין תוצאות</div>';
+
+  // Set the current value per row after insertion; doing it in the template would
+  // mean re-generating the option list once per merchant.
+  rows.forEach((m, i) => {
+    const sel = document.querySelectorAll('#merchList .merch-select')[i];
+    if (sel) sel.value = merchantRules[m.merchant_key] ?? '';
+  });
+}
+
+window.setMerchantCat = async function(key, value) {
+  try {
+    if (value === '') {
+      const r = await fetch(`/api/merchant-rules/${encodeURIComponent(key)}`,
+                            { method:'DELETE' }).then(r => r.json());
+      delete merchantRules[key];
+      toast(`החוק הוסר · ${r.affected} חיובים חזרו לקטגוריה של MAX`);
+    } else {
+      const m = allMerchants.find(x => x.merchant_key === key);
+      const r = await fetch('/api/merchant-rules', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ merchant_key:key, category_id:Number(value),
+                               display_name: m ? m.display_name : '' })
+      }).then(r => r.json());
+      merchantRules[key] = Number(value);
+      toast(`${r.affected} חיובים עודכנו`);
+    }
+    renderMerchants();
+    await reloadData();
+  } catch (e) { alert('שגיאה: ' + e.message); }
+};
+
+async function refreshCategories() {
+  try {
+    const r = await fetch('/api/categories/refresh', { method:'POST' }).then(r => r.json());
+    allCategories = await fetch('/api/categories').then(r => r.json());
+    buildCategoryDropdowns();
+    await reloadData();
+    toast(`${r.fetched} קטגוריות רועננו מ-MAX`);
+  } catch (e) { alert('שגיאה: ' + e.message); }
+}
+
+// ── danger zone ───────────────────────────────────────────────────────────────
+// Reset used to be one confirm() away from deleting everything. It now needs the
+// word אפס typed in full, and states what is about to be lost.
+async function openDangerModal() {
+  document.getElementById('dangerConfirm').value = '';
+  validateDanger();
+  document.getElementById('dangerOverlay').classList.add('visible');
+  try {
+    const s = await fetch('/api/stats').then(r => r.json());
+    document.getElementById('dangerStats').textContent =
+      `יימחקו ${fmt0(s.total)} עסקאות מהתקופה ${s.earliest} → ${s.latest}.`;
+  } catch { /* the modal is still usable without the count */ }
+}
+
+function closeDangerModal() {
+  document.getElementById('dangerOverlay').classList.remove('visible');
+}
+
+function validateDanger() {
+  const ok = document.getElementById('dangerConfirm').value.trim() === 'אפס';
+  const btn = document.getElementById('dangerBtn');
+  btn.disabled = !ok;
+  btn.style.opacity = ok ? '1' : '.4';
+  btn.style.cursor = ok ? 'pointer' : 'not-allowed';
+}
+
+async function confirmReset() {
+  if (document.getElementById('dangerConfirm').value.trim() !== 'אפס') return;
+  const keep = document.getElementById('dangerKeepCats').checked;
+  const btn = document.getElementById('dangerBtn');
+  btn.disabled = true; btn.textContent = 'מוחק…';
+  try {
+    const data = await fetch('/api/reset', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ keep_categories: keep })
+    }).then(r => r.json());
+    closeDangerModal();
+    toast(data.ok ? 'מסד הנתונים אופס. גיבוי נשמר.' : 'האיפוס נכשל');
+    await reloadData();
+  } catch (e) {
+    alert('שגיאה: ' + e.message);
+  } finally {
+    btn.textContent = 'מחק הכל'; validateDanger();
+  }
+}
+
+// Small transient confirmation — the actions above report a row count that a silent
+// success would hide.
+function toast(msg) {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);'
+      + 'background:var(--card);border:1px solid var(--border);color:var(--text);'
+      + 'padding:11px 18px;border-radius:10px;font-size:13px;z-index:400;'
+      + 'box-shadow:0 6px 24px rgba(0,0,0,.4);transition:opacity .2s;';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.opacity = '0'; }, 2600);
+}
+
+const escAttr = s => String(s == null ? '' : s).replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
 // ── export ────────────────────────────────────────────────────────────────────
 function exportCSV() {
@@ -1543,7 +1876,8 @@ document.querySelectorAll('.overlay').forEach(ov => {
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const open = document.querySelector('.overlay.visible');
-  if (open) open.classList.remove('visible');
+  if (open) { open.classList.remove('visible'); return; }
+  if (document.getElementById('drawer').classList.contains('open')) closeDrawer();
 });
 new MutationObserver(() => {
   document.body.style.overflow = document.querySelector('.overlay.visible') ? 'hidden' : '';

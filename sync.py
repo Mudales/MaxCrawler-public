@@ -51,7 +51,7 @@ def main():
             logger.error("No account found with owner '%s'", args.owner)
             sys.exit(1)
 
-    total_fetched = total_inserted = 0
+    total_fetched = total_inserted = total_reconciled = 0
 
     end_month = today.month + 1
     end_year = today.year
@@ -80,19 +80,24 @@ def main():
             logger.warning("No transactions returned for %s", account.owner)
             continue
 
-        inserted = db.upsert(txns, owner=account.owner)
+        result = db.upsert(txns, owner=account.owner)
         logger.info(
-            "[%s] Fetched %d, inserted %d new",
-            account.owner, len(txns), inserted,
+            "[%s] Fetched %d, inserted %d new, reconciled %d pending",
+            account.owner, len(txns), result["inserted"], result["reconciled"],
         )
         total_fetched += len(txns)
-        total_inserted += inserted
+        total_inserted += result["inserted"]
+        total_reconciled += result["reconciled"]
 
     stats = db.stats()
     logger.info(
-        "Done. Total fetched %d, inserted %d new. DB total: %d (%s → %s)",
-        total_fetched, total_inserted,
+        "Done. Fetched %d, inserted %d new, reconciled %d pending.",
+        total_fetched, total_inserted, total_reconciled,
+    )
+    logger.info(
+        "DB: %d billed (%s → %s), %d pending, %d refunds.",
         stats["total"], stats["earliest"], stats["latest"],
+        stats["pending"], stats["refunds"],
     )
 
 

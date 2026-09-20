@@ -4,8 +4,10 @@ services:
     ports:
       - "5000:5000"
     volumes:
-      - ./transactions.db:/app/transactions.db
-      - ./max.html:/app/max.html
-      - ./.env:/app/.env
-      - ./.sessions:/app/.sessions
+      # The whole project is mounted, rather than a handful of named files.
+      # With individual file mounts, every new module (merchants.py, migrations.py,
+      # anything added later) was invisible to the container until the image was
+      # rebuilt, and a rename silently served stale code. Mounting the directory
+      # means a restart picks up code changes; dependencies still come from the image.
+      - .:/app
     restart: unless-stopped

@@ -38,10 +38,22 @@ if db is not None:
 
 
 def _enrich(row: dict, cat_lookup: dict) -> dict:
+    """Attach display fields a client would otherwise have to join for itself.
+
+    `category_source` and `max_category_id` travel with every row so the UI can show
+    why a charge sits where it does, and offer to undo an override. Manual expenses
+    have no MAX category, so those keys are absent rather than faked.
+    """
     cat_id = int(row.get("category_id") or 0)
     cat = cat_lookup.get(cat_id, {"icon": "📦", "name": "אחר"})
     row["category_icon"] = cat["icon"]
     row["category_name"] = cat["name"]
+
+    max_cat_id = row.get("max_category_id")
+    if max_cat_id is not None:
+        max_cat = cat_lookup.get(int(max_cat_id), {"icon": "📦", "name": "אחר"})
+        row["max_category_name"] = max_cat["name"]
+
     if not row.get("account_owner"):
         row["account_owner"] = _default_owner
     return row
@@ -199,6 +211,84 @@ def generate_recurring():
         return jsonify({"error": "No database"}), 500
     n = db.generate_recurring_up_to_today()
     return jsonify({"ok": True, "generated": n})
+
+
+@app.route("/api/stats")
+def stats():
+    if db is None:
+        return jsonify({"error": "No database"}), 500
+    return jsonify(db.stats())
+
+
+@app.route("/api/categories/refresh", methods=["POST"])
+def refresh_categories():
+    """Re-fetch category names and colours from MAX. Local and user-edited names win."""
+    if db is None:
+        return jsonify({"error": "No database"}), 500
+    return jsonify(db.refresh_categories())
+
+
+@app.route("/api/categories/usage")
+def categories_usage():
+    """Per-category transaction count and total — the basis for merging categories."""
+    if db is None:
+        return jsonify([])
+    return jsonify(db.category_usage())
+
+
+@app.route("/api/merchants")
+def merchants():
+    """Merchants ranked by spend.
+
+    `distinct_categories` > 1 flags a merchant MAX has filed under more than one
+    category, which is where a merchant rule pays for itself.
+    """
+    if db is None:
+        return jsonify([])
+    limit = int(request.args.get("limit", 0) or 0)
+    return jsonify(db.get_merchants(limit=limit))
+
+
+@app.route("/api/merchant-rules", methods=["GET"])
+def get_merchant_rules():
+    if db is None:
+        return jsonify([])
+    return jsonify(db.get_merchant_rules())
+
+
+@app.route("/api/merchant-rules", methods=["POST"])
+def set_merchant_rule():
+    """Categorise every charge from one merchant. Returns how many rows moved."""
+    if db is None:
+        return jsonify({"error": "No database"}), 500
+    body = request.get_json(silent=True) or {}
+    key = (body.get("merchant_key") or "").strip()
+    cat_id = body.get("category_id")
+    if not key or cat_id is None:
+        return jsonify({"error": "merchant_key and category_id required"}), 400
+    affected = db.set_merchant_category(
+        key, int(cat_id),
+        display=body.get("display_name", ""),
+        note=body.get("note", ""),
+    )
+    return jsonify({"ok": True, "affected": affected})
+
+
+@app.route("/api/merchant-rules/<path:key>", methods=["DELETE"])
+def delete_merchant_rule(key):
+    """Drop a rule; affected charges revert to MAX's own category."""
+    if db is None:
+        return jsonify({"error": "No database"}), 500
+    affected = db.delete_merchant_rule(key)
+    return jsonify({"ok": True, "affected": affected})
+
+
+@app.route("/api/transaction/<txn_id>/category", methods=["DELETE"])
+def clear_txn_category(txn_id):
+    """Undo a per-transaction override, falling back to rule or MAX."""
+    if db is None:
+        return jsonify({"error": "No database"}), 500
+    return jsonify({"ok": db.clear_transaction_override(txn_id)})
 
 
 @app.route("/api/reset", methods=["POST"])
