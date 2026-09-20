@@ -60,6 +60,23 @@
   }
   .person-tab.active { background:var(--accent); border-color:var(--accent); color:#fff; }
 
+  /* view tabs — the two places the dashboard has, not a nav bar */
+  .view-tabs {
+    display:flex; gap:6px; margin-bottom:4px; border-bottom:1px solid var(--border);
+  }
+  .view-tab {
+    padding:10px 16px; border:none; border-bottom:2px solid transparent;
+    background:none; color:var(--text-muted); font-size:14px; font-family:inherit;
+    cursor:pointer; transition:color .15s, border-color .15s;
+  }
+  .view-tab:hover { color:var(--text); }
+  .view-tab.active { color:var(--text); border-bottom-color:var(--accent); }
+  .view-tab .vt-count { font-size:11px; color:var(--text-muted); margin-inline-start:6px; }
+  @media (max-width:800px) {
+    .view-tabs { gap:0; }
+    .view-tab { flex:1; padding:12px 8px; font-size:14px; }
+  }
+
   /* month select */
   .month-select {
     background:var(--card); border:1px solid var(--border); color:var(--text);
@@ -528,11 +545,17 @@
 
 <div class="main" id="mainView" style="display:none">
 
+  <div class="view-tabs" role="tablist">
+    <button class="view-tab active" id="tabbtn-main" role="tab" aria-selected="true"
+            aria-controls="tab-main" onclick="switchTab('main')">סקירה</button>
+    <button class="view-tab" id="tabbtn-cats" role="tab" aria-selected="false"
+            aria-controls="tab-cats" onclick="switchTab('cats')">קטגוריות<span class="vt-count" id="tabCatsCount"></span></button>
+  </div>
+
+<section class="tab-panel" id="tab-main" role="tabpanel" aria-labelledby="tabbtn-main">
+
   <div class="section-title">סיכום</div>
   <div class="kpi-grid" id="kpiGrid"></div>
-
-  <div class="section-title">קטגוריות — סכום וחלוקה חודשית</div>
-  <div class="cat-grid" id="catGrid"></div>
 
   <div class="section-title">חלוקה לפי קטגוריה</div>
   <div class="chart-card">
@@ -572,6 +595,12 @@
     <div class="txn-list" id="txnList"></div>
     <div class="table-footer"><span id="tableCount"></span><span id="tableTotal"></span></div>
   </div>
+</section>
+
+<section class="tab-panel" id="tab-cats" role="tabpanel" aria-labelledby="tabbtn-cats" hidden>
+  <div class="section-title">קטגוריות — סכום וחלוקה חודשית</div>
+  <div class="cat-grid" id="catGrid"></div>
+</section>
 </div>
 
 <!-- ═══ Add expense modal ════════════════════════════════════════════ -->
@@ -790,6 +819,7 @@ async function init() {
     buildSyncOwnerSelect();
     buildCategoryDropdowns();
     bootstrap();
+    restoreTab();   // after bootstrap: both panels exist and are populated
   } catch(e) {
     show('emptyView');
     document.getElementById('emptyView').innerHTML += `<div style="color:var(--accent3);font-size:12px">${e.message}</div>`;
@@ -942,10 +972,48 @@ function render() {
   renderCategoryRanking(txns);
   renderTable();
 
+  // The categories tab is often the hidden one; its count belongs on the tab.
+  const catCount = new Set(txns.map(t => t.category_name).filter(Boolean)).size;
+  document.getElementById('tabCatsCount').textContent = catCount ? catCount : '';
+
   const dates = txns.map(t => t.activity_date).filter(Boolean).sort();
   document.getElementById('headerMeta').textContent = dates.length
     ? `${dates[0]} — ${dates[dates.length-1]} · ${txns.length} עסקאות`
     : 'אין נתונים';
+}
+
+// ── view tabs ─────────────────────────────────────────────────────────────────
+// Two panels, both rendered on every data change. Switching only toggles
+// visibility, so the per-category monthly bars keep their state and a tab change
+// costs nothing.
+let activeTab = 'main';
+
+function switchTab(name) {
+  activeTab = name;
+  for (const t of ['main', 'cats']) {
+    const panel = document.getElementById(`tab-${t}`);
+    const btn   = document.getElementById(`tabbtn-${t}`);
+    panel.hidden = (t !== name);
+    btn.classList.toggle('active', t === name);
+    btn.setAttribute('aria-selected', String(t === name));
+  }
+  // Remembering the tab is a per-viewer convenience; a browser that refuses
+  // storage (private window, blocked site data) must not break the tab itself.
+  try { localStorage.setItem('maxTab', name); } catch (e) { /* ignore */ }
+  if (!initialising) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Restoring the tab must not scroll — the page is already at the top on load, and a
+// smooth scroll fired during first paint reads as a glitch.
+let initialising = false;
+
+function restoreTab() {
+  let saved = null;
+  try { saved = localStorage.getItem('maxTab'); } catch (e) { /* ignore */ }
+  if (saved !== 'cats' && saved !== 'main') return;
+  initialising = true;
+  switchTab(saved);
+  initialising = false;
 }
 
 // ── KPIs ──────────────────────────────────────────────────────────────────────
@@ -1056,11 +1124,15 @@ function deltaChip(vals, gm, total, stripMonths) {
 }
 
 function toggleCat(name) {
-  activeCatFilter = activeCatFilter === name ? '' : name;
+  const wasActive = activeCatFilter === name;
+  activeCatFilter = wasActive ? '' : name;
   const base = getBase();
   renderCategories(base);
   renderCategoryRanking(base);
   renderTable();
+  // The transactions list lives on the other tab. Selecting a category from the
+  // categories tab should land on what it selected, not leave it out of sight.
+  if (activeTab === 'cats' && !wasActive) switchTab('main');
 }
 
 // ── Category ranking ─────────────────────────────────────────────────────────

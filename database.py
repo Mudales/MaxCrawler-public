@@ -573,6 +573,178 @@ class TransactionDB:
         return {"total": total, "pending": pending, "refunds": refunds,
                 "earliest": earliest, "latest": latest}
 
+    # ── query surface for the API ─────────────────────────────────────────────
+    #
+    # MAX transactions and manual expenses live in separate tables but are one thing
+    # to a caller, so these read across both and stamp each row with its source. Ids
+    # are namespaced as "max:<arn>" / "manual:<n>" — the two tables have overlapping
+    # id spaces and a single API cannot leave that ambiguous.
+
+    _EXPENSE_SELECT = """
+        SELECT 'max' AS source, t.id AS raw_id, t.activity_date, t.purchase_date,
+               t.merchant_name, t.merchant_display, t.merchant_key, t.amount,
+               t.original_amount, t.currency, t.category_id, t.max_category_id,
+               t.category_source, t.account_owner, t.note, t.status, t.txn_type,
+               t.card_number, t.plan_name
+        FROM transactions t
+        UNION ALL
+        SELECT 'manual', CAST(m.id AS TEXT), m.activity_date, m.activity_date,
+               -- Manual entries get their own merchant_key namespace. Leaving it NULL
+               -- collapsed every manual expense into one group in a merchant summary,
+               -- so rent, childcare and cash purchases reported as a single merchant.
+               m.merchant_name, m.merchant_name,
+               'manual:' || lower(trim(m.merchant_name)), m.amount,
+               m.amount, m.currency, m.category_id, NULL,
+               'manual', m.account_owner, m.note, 'billed',
+               CASE WHEN m.amount < 0 THEN 'refund' ELSE 'charge' END,
+               NULL, NULL
+        FROM manual_expenses m
+    """
+
+    def query_expenses(self, date_from=None, date_to=None, owner=None,
+                       category_id=None, merchant_key=None, source=None,
+                       status=None, txn_type=None, q=None,
+                       limit=100, offset=0) -> dict:
+        """Filtered, paginated read across both tables.
+
+        Returns {"items": [...], "total": n, "limit": n, "offset": n}. `total` is the
+        count matching the filter, not the page, so a caller can page without guessing.
+        """
+        where, params = [], []
+        if date_from:    where.append("activity_date >= ?"); params.append(date_from)
+        if date_to:      where.append("activity_date <= ?"); params.append(date_to)
+        if owner:        where.append("account_owner = ?");  params.append(owner)
+        if category_id is not None:
+            where.append("category_id = ?");                 params.append(int(category_id))
+        if merchant_key: where.append("merchant_key = ?");   params.append(merchant_key)
+        if source:       where.append("source = ?");         params.append(source)
+        if status:       where.append("status = ?");         params.append(status)
+        if txn_type:     where.append("txn_type = ?");       params.append(txn_type)
+        if q:
+            where.append("(merchant_name LIKE ? OR merchant_display LIKE ? OR note LIKE ?)")
+            params += [f"%{q}%"] * 3
+
+        clause = (" WHERE " + " AND ".join(where)) if where else ""
+        base = f"SELECT * FROM ({self._EXPENSE_SELECT}){clause}"
+
+        with self._conn() as conn:
+            conn.row_factory = sqlite3.Row
+            total = conn.execute(
+                f"SELECT COUNT(*) FROM ({base})", params
+            ).fetchone()[0]
+            rows = conn.execute(
+                f"{base} ORDER BY activity_date DESC, raw_id LIMIT ? OFFSET ?",
+                (*params, int(limit), int(offset)),
+            ).fetchall()
+            cats = {c["id"]: c for c in self.get_categories()}
+
+        items = []
+        for r in rows:
+            d = dict(r)
+            d["id"] = f"{d['source']}:{d.pop('raw_id')}"
+            cat = cats.get(d.get("category_id") or 0)
+            d["category_name"] = cat["name"] if cat else None
+            items.append(d)
+        return {"items": items, "total": total, "limit": int(limit), "offset": int(offset)}
+
+    def get_expense(self, expense_id: str):
+        """One expense by its namespaced id. Returns None if the id does not resolve."""
+        if ":" not in expense_id:
+            return None
+        source, raw = expense_id.split(":", 1)
+        if source not in ("max", "manual"):
+            return None
+        res = self.query_expenses(source=source, limit=1000000)
+        for item in res["items"]:
+            if item["id"] == expense_id:
+                return item
+        return None
+
+    def update_manual(self, expense_id: int, **fields) -> bool:
+        allowed = {"activity_date", "merchant_name", "amount", "currency",
+                   "category_id", "account_owner", "note"}
+        updates = {k: v for k, v in fields.items() if k in allowed}
+        if not updates:
+            return False
+        sql = ", ".join(f"{k}=?" for k in updates)
+        with self._conn() as conn:
+            cur = conn.execute(
+                f"UPDATE manual_expenses SET {sql} WHERE id=?",
+                (*updates.values(), int(expense_id)),
+            )
+            return cur.rowcount > 0
+
+    def summary(self, group_by: str = "category", date_from=None, date_to=None,
+                owner=None) -> list:
+        """Totals grouped one way. Pending rows are excluded — they have no amount yet.
+
+        Refunds keep their negative sign and so net out of each group, which is the
+        figure you actually spent. `refunds` reports how many are folded in.
+        """
+        columns = {
+            "category": "category_id",
+            "merchant": "merchant_key",
+            "owner":    "account_owner",
+            "month":    "substr(activity_date, 1, 7)",
+        }
+        if group_by not in columns:
+            raise ValueError(f"group_by must be one of {sorted(columns)}")
+        col = columns[group_by]
+
+        where, params = ["status = 'billed'"], []
+        if date_from: where.append("activity_date >= ?"); params.append(date_from)
+        if date_to:   where.append("activity_date <= ?"); params.append(date_to)
+        if owner:     where.append("account_owner = ?");  params.append(owner)
+        clause = " WHERE " + " AND ".join(where)
+
+        with self._conn() as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                f"""SELECT {col} AS key, COUNT(*) AS count,
+                           COALESCE(SUM(amount), 0) AS total,
+                           SUM(CASE WHEN txn_type='refund' THEN 1 ELSE 0 END) AS refunds,
+                           MAX(merchant_display) AS label
+                    FROM ({self._EXPENSE_SELECT}){clause}
+                    GROUP BY {col} ORDER BY total DESC""",
+                params,
+            ).fetchall()
+            cats = {c["id"]: c["name"] for c in self.get_categories()}
+
+        out = []
+        for r in rows:
+            d = dict(r)
+            if group_by == "category":
+                d["label"] = cats.get(d["key"], "לא מסווג")
+            elif group_by in ("owner", "month"):
+                d["label"] = d["key"]
+            out.append(d)
+        return out
+
+    # ── idempotency ───────────────────────────────────────────────────────────
+
+    def idempotent_lookup(self, key: str):
+        """Return the stored response for an Idempotency-Key, or None."""
+        with self._conn() as conn:
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS idempotency_keys (
+                    key         TEXT PRIMARY KEY,
+                    response    TEXT NOT NULL,
+                    created_at  TEXT NOT NULL
+                )
+            """)
+            row = conn.execute(
+                "SELECT response FROM idempotency_keys WHERE key = ?", (key,)
+            ).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def idempotent_store(self, key: str, response: dict) -> None:
+        with self._conn() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO idempotency_keys (key, response, created_at) "
+                "VALUES (?,?,?)",
+                (key, json.dumps(response, ensure_ascii=False), _utc_now()),
+            )
+
     # ── reset ─────────────────────────────────────────────────────────────────
 
     def reset_db(self, keep_categories: bool = False) -> dict:

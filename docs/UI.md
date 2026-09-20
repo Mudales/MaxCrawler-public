@@ -3,6 +3,23 @@
 Single page, `max.html` — markup, styles and script in one file, served by Flask at
 `/`. RTL Hebrew throughout.
 
+## Tabs
+
+The dashboard has two views, switched by the tab strip under the header:
+
+| Tab | Holds |
+| --- | --- |
+| סקירה | KPI summary, the ranked category breakdown, and the transactions table |
+| קטגוריות | The per-category cards with their monthly bars |
+
+Both panels render on every data change; switching only toggles `hidden`, so the
+monthly bars keep their state and a tab change costs nothing. The chosen tab is
+remembered in `localStorage` (wrapped in try/catch — a browser that refuses storage
+must not break the tabs).
+
+Selecting a category from the קטגוריות tab sets the filter and switches to סקירה,
+because that is where the transactions it just filtered actually are.
+
 ## Navigation
 
 A side drawer, opened by the ☰ button in the header. It slides in from the left, the

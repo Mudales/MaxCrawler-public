@@ -12,6 +12,7 @@ import logging
 
 from flask import Flask, jsonify, request, send_file
 
+import api_v1
 from config import load_config
 from database import TransactionDB
 
@@ -28,6 +29,16 @@ except ValueError as e:
     cfg = None
 
 _default_owner = cfg.accounts[0].owner if cfg and cfg.accounts else ""
+
+# API v1 — token-authenticated, for agents and scripts. The unauthenticated /api
+# routes above it stay as they are: the dashboard runs in a browser with no token to
+# send, and embedding one in the page would not make it a secret.
+if db is not None:
+    app.register_blueprint(api_v1.init(db))
+    if os.getenv("API_TOKEN", "").strip():
+        logging.info("API v1 enabled at /api/v1")
+    else:
+        logging.warning("API_TOKEN is not set — /api/v1 will refuse every request")
 
 # Generate recurring expenses for the current month on startup
 if db is not None:
