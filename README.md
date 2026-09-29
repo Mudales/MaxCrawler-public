@@ -7,6 +7,47 @@ ledger and add manual expenses.
 
 Nothing leaves the machine it runs on except the calls to MAX itself.
 
+**[Live demo](https://mudales.github.io/MaxCrawler-public/)** — the real dashboard over two
+years of synthetic spending. Edits stay in the browser and vanish on reload.
+
+## Screenshots
+
+All screenshots use the demo's synthetic data.
+
+**סקירה — overview.** Totals for the selected month, spending ranked by category, and
+the full transaction list below. The person tabs (כולם / each account) and the month
+selector in the header filter everything on the page.
+
+![Overview tab](docs/screenshots/overview.png)
+
+**קטגוריות — categories.** One card per category with its monthly bars, so a category
+that is drifting upward is visible at a glance. Clicking a card filters the overview to
+that category.
+
+![Categories tab](docs/screenshots/categories.png)
+
+**תובנות — insights.** The chosen month against the previous one, the same month last
+year and the 12-month median; each category against its own median; and flagged charges
+— a first-time merchant, a charge far above a shop's usual, a subscription that changed
+price. Months still waiting for an account's billing are never used as a baseline.
+
+![Insights tab](docs/screenshots/insights.png)
+
+**קטגוריה לפי סוחר — category per merchant.** One choice recategorises every charge
+from a shop, past and future. פיצול marks merchants MAX itself filed under more than one
+category.
+
+![Merchant rules](docs/screenshots/merchant-rules.png)
+
+**☰ drawer and phone layout.** Sync, manual and recurring expenses, merchant rules,
+category editing, CSV export and the guarded reset all live in the drawer. On a phone the
+transactions render as cards.
+
+<p>
+  <img src="docs/screenshots/drawer.png" alt="Side drawer" width="68%">
+  <img src="docs/screenshots/mobile.png" alt="Phone layout" width="26%">
+</p>
+
 ## Features
 
 - **Automatic login** with session persistence — saved cookies are reused, and a
@@ -225,6 +266,18 @@ MaxCrawler/
 ├── sync.py             — CLI sync
 ├── max.html            — dashboard (vanilla JS, no external libraries)
 └── docs/               — DATA-MODEL, CATEGORIES, MIGRATIONS, API, UI, INSIGHTS
+```
+
+## Demo site
+
+`demo/build.py` generates a synthetic ledger (two invented people, three cards, no real
+data), loads it through the real `TransactionDB`, records what the Flask routes answer,
+and writes a static site to `site/`: `max.html` unchanged plus `demo/demo-api.js`, which
+answers the dashboard's `fetch('/api/…')` calls in the browser. The Pages workflow in
+`.github/workflows/pages.yml` rebuilds it on every push to `main`.
+
+```bash
+python demo/build.py && python -m http.server -d site 8000
 ```
 
 ## Data safety
