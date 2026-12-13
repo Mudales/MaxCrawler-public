@@ -9,7 +9,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource/frank-ruhl-libre": "^5.3.1",
     "@fontsource/ibm-plex-sans-hebrew": "^5.3.1",
     "framer-motion": "12.23.26",
     "lucide-react": "0.446.0",

@@ -27,31 +27,40 @@ npm run build    # → web/dist, served by server.py at /
 | `src/state/store.tsx` | Person, month, category filter, tab, open sheet. Mirrored into the URL hash, so a view survives a reload and can be shared |
 | `src/views/` | סקירה · קטגוריות · תובנות |
 | `src/components/` | Header, month strip, charts, transactions, sheets, command palette |
-| `src/jiro/` | Components from [Jiro Build](https://jiro.build), kept as shipped |
+| `src/jiro/` | Components from [Jiro Build](https://jiro.build); `fintech/` is the dashboard kit |
+| `jiro-src/` | The Jiro sources as downloaded, for reference (not compiled) |
 
 ### Design
 
-An "evening paper" look rather than a dashboard template: a flat warm-black ground with
-paper grain, Frank Ruhl Libre for headlines and figures, IBM Plex Sans Hebrew for text,
-hairline rules instead of boxed cards, and one violet accent. Category colours come from
-MAX.
+A fintech dashboard assembled from Jiro Build's finance components (see the table
+below): near-black cards (`#050506` / `#111011`), one purple accent (`#A955F6`) with a
+soft glow, white pills for the selected state, IBM Plex Sans Hebrew throughout.
+Every figure counts up and every chart draws in when it scrolls into view. Category
+colours come from MAX.
 
 ### What is new compared to the classic dashboard
 
-- **The headline figure** is cut out of Jiro's Fluid Gradient Engine: a canvas paints
-  the video only inside the digits (a still gradient on phones and with reduced motion).
+- **Icon rail + top bar** (desktop): views, merchant rules, recurring charges, settings;
+  a search field that opens the command palette, a bell with the anomaly count, sync
+  and a purple add button.
 - **Month dial** in the header: one bar per month, its height that month's spend. Tap
   or drag it; ← → step months anywhere on the page.
-- **Spending pace**: this month's running total against a typical month (median of the
-  six before, with their range), scrubbable by day, plus a month-end projection.
-- **Category ribbon**: every category as one proportional strip. Hovering a category
-  lights it across the page — ribbon, list, the day calendar and the merchant list all
-  switch to it; clicking filters.
-- **Day calendar**: the month shaded by spend per day; tap a day to list just it.
-- **Top merchants**: tap one to search its whole history.
-- **Ledger**: transactions grouped by day with day totals.
-- **Categories** are small multiples on a shared clock: point at a month in one and
-  every category shows that month.
+- **Balance card**: the month total with change vs. last month, and a 6 / 12 / 24 month
+  bar chart — hover for the figure, click a bar to jump to that month.
+- **Where the money went**: categories with share and count. Hovering one dims the
+  rest, clicking filters the whole page.
+- **KPI tiles**: pace against a typical month (progress ring), transactions, average
+  per day, the largest charge.
+- **Month vs. typical**: paired bars with a sliding tooltip; toggle months / weeks.
+- **Live feed** of the latest charges (pauses on hover; click searches the merchant).
+- **Smart budget**: a pill bar and liquid progress bars per category, the budget being
+  the median of the previous 12 months — nothing to set up.
+- **Alerts**, **day calendar** (tap a day to list just it) and **top merchants**.
+- **Categories**: a card per category with count-up total, sparkline, share bar and
+  glowing monthly bars; clicking a bar picks the month, the card filters the overview.
+- **Insights**: a gauge against the 12-month median, this month and the same month
+  last year, an area chart with 6 / 12 / 24 / all ranges (click a month to open it),
+  trends per category and the anomaly list.
 - **Command palette** — Ctrl/⌘ K (or `/`, or the search tab on a phone): jump to a view,
   switch person, run an action, or find any charge, merchant or category.
 - **Swipe** a transaction left on a phone for category / delete; **pull to refresh**.
@@ -62,8 +71,7 @@ MAX.
 - Below 820px: a bottom tab bar with a raised add button, bottom sheets you can drag
   down to dismiss, transaction cards instead of the table. Safe-area insets respected,
   44px minimum touch targets, 16px inputs (no iOS zoom).
-- Touch devices and `prefers-reduced-motion` get a static gradient instead of the
-  animated video background.
+- `prefers-reduced-motion` turns the count-ups and chart animations off.
 - PWA via `vite-plugin-pwa`: manifest (`dir: rtl`, standalone, maskable icon), a
   service worker that precaches the app shell and answers `GET /api/*` network-first
   from the last good response — so the installed app opens offline, with a banner
@@ -72,13 +80,19 @@ MAX.
 
 ### Jiro Build components
 
-| Component | Used as |
-| --- | --- |
-| Fluid Gradient Engine | Painted inside the headline figure (video self-hosted so the PWA works offline) |
-| Light Beam Button | Header sync button |
-| Glow Button | Empty-state sync |
+The dashboard is built from Jiro Build's fintech components. The downloaded sources are
+kept untouched in `web/jiro-src/`, with a table of which piece came from where.
+`src/jiro/fintech/` holds the adapted versions, wired to real data and laid out RTL:
 
-They are files in `src/jiro/`, unmodified apart from the video path.
+| File | Components | From |
+| --- | --- | --- |
+| `BalanceCard.tsx` | Balance card with range buttons and bar chart | AI Budget Tracker Hero (Velara) |
+| `Tallywise.tsx` | KPI row with ring, paired-bar chart with sliding tooltip, live feed, toggle | AI Finance Agent (Tallywise) |
+| `Velara.tsx` | Budget pill bar, smart alerts, mini stat with sparkline | Features 02 (Velara) |
+| `Instruments.tsx` | Gauge, glowing shimmer bars, liquid progress bar, area chart with range tabs | Why Choose Us (Strova), Capabilities (Veynx), Why Choose Us (Crypto) |
+| `kit.tsx` | Shared tokens, count-up, card, pill, delta chip, sparkline | — |
+
+`src/jiro/GlowButton.tsx` (Glow Button) is the empty-state sync button.
 
 ## The classic dashboard (`max.html`)
 

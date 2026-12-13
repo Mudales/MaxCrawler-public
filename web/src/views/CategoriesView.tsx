@@ -1,15 +1,19 @@
 import { motion } from 'framer-motion';
+import { ChevronLeft, PieChart } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useStore } from '@/state/store';
 import { aggregateByCategory, categoryHistory } from '@/lib/data';
 import { fmt0, fmtMonthLong, MONTH_NAMES } from '@/lib/format';
-import { SectionHead } from '@/components/SectionHead';
+import { Delta, Pill, SparkPath, useCount, useRun } from '@/jiro/fintech/kit';
+import { CountPct, GlowBars, LiquidBar } from '@/jiro/fintech/Instruments';
 
 const SPAN = 12;
 
 /**
- * Small multiples: a year of bars per category on a shared clock. Point at a month
- * in any one of them and every category shows that month. Tap to filter the overview.
+ * One Velara mini card per category: the amount counting up, its delta chip and a
+ * drawn-in sparkline, a Veynx liquid bar for its share of the month, and Strova
+ * glow bars for the year — tap a bar to open that month. Tap the card to filter
+ * the overview by it.
  */
 export function CategoriesView({ colorOf }: { colorOf: (n: string) => string }) {
   const s = useStore();
@@ -17,8 +21,7 @@ export function CategoriesView({ colorOf }: { colorOf: (n: string) => string }) 
   const hist = useMemo(() => categoryHistory(s.personAll), [s.personAll]);
   const end = s.month ? s.months.indexOf(s.month) : s.months.length - 1;
   const strip = s.months.slice(Math.max(0, end - SPAN + 1), end + 1);
-  const [hm, setHm] = useState<string | null>(null);
-  const shown = hm || strip[strip.length - 1];
+  const total = cats.reduce((a, c) => a + c.total, 0) || 1;
 
   const pick = (name: string) => {
     s.setCatFilter(name);
@@ -27,55 +30,72 @@ export function CategoriesView({ colorOf }: { colorOf: (n: string) => string }) 
   };
 
   return (
-    <div>
-      <SectionHead title={hm ? `קטגוריות · ${fmtMonthLong(hm)}` : 'קטגוריות'}
-        note={hm ? 'הזיזו את הסמן בין החודשים · כל הקטגוריות זזות יחד' : `${cats.length} קטגוריות · שנה אחורה · הצביעו על חודש כדי להשוות`} />
-      <div className="grid gap-px overflow-hidden rounded-lg bg-white/10 sm:grid-cols-2 xl:grid-cols-3" onPointerLeave={() => setHm(null)}>
-        {cats.map((c, i) => {
-          const color = colorOf(c.name);
-          const h = hist[c.name] || {};
-          const vals = strip.map(m => h[m] || 0);
-          const maxV = Math.max(...vals, 1);
-          const v = h[shown] || 0;
-          const prevM = strip[strip.indexOf(shown) - 1];
-          const pv = prevM ? h[prevM] || 0 : 0;
-          const pct = pv ? ((v - pv) / pv) * 100 : null;
-          const avg = vals.reduce((a, b) => a + b, 0) / (vals.filter(Boolean).length || 1);
-          return (
-            <motion.div key={c.name} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(i * 0.03, .4) }}
-              className="group bg-ink p-5 md:p-6">
-              <button onClick={() => pick(c.name)} className="flex w-full items-start justify-between gap-3 text-start">
-                <span className="min-w-0">
-                  <span className="flex items-center gap-2 text-[15px]"><i className="h-3 w-3 shrink-0 rounded-sm" style={{ background: color }} /><span className="truncate">{c.icon} {c.name}</span></span>
-                  <span className="mt-2 block font-display text-[34px] font-bold leading-none">₪{fmt0(v)}</span>
-                  <span className="mt-1.5 block text-xs text-white/45">
-                    {pct === null ? (v ? 'חדש בחודש הזה' : 'ללא הוצאה') : <><b className={pct > 0 ? 'text-rose-glow' : 'text-moss'}>{pct > 0 ? '↑' : '↓'} {Math.abs(pct).toFixed(0)}%</b> מהחודש הקודם</>}
-                    <span className="text-white/30"> · ממוצע ₪{fmt0(avg)}</span>
-                  </span>
-                </span>
-                <span className="shrink-0 pt-1 text-xs text-white/30 opacity-0 transition group-hover:opacity-100">לסקירה ←</span>
-              </button>
-              <div className="relative mt-5 flex h-[72px] items-end gap-[3px]" role="group" aria-label={`${c.name} לפי חודש`}>
-                <i className="pointer-events-none absolute inset-x-0 border-t border-dashed border-white/20" style={{ bottom: `${(avg / maxV) * 100}%` }} />
-                {strip.map((m, mi) => {
-                  const val = vals[mi];
-                  const lit = m === shown;
-                  return (
-                    <button key={m} onPointerEnter={() => setHm(m)} onFocus={() => setHm(m)} onClick={() => s.setMonth(m)}
-                      aria-label={`${fmtMonthLong(m)} ₪${fmt0(val)}`} className="flex h-full flex-1 items-end">
-                      <motion.i className="block w-full rounded-t-[2px]" initial={{ height: 0 }} animate={{ height: `${val > 0 ? Math.max(4, (val / maxV) * 100) : 2}%` }}
-                        transition={{ duration: .5, delay: mi * .02 }} style={{ background: lit ? color : 'rgba(239,233,223,.16)' }} />
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="mt-1.5 flex gap-[3px] text-[9px] text-white/30">
-                {strip.map((m, mi) => <span key={m} className={`flex-1 text-center ${m === shown ? 'font-bold text-white' : ''}`}>{mi % 3 === 0 || m === shown ? MONTH_NAMES[parseInt(m.slice(5), 10)] : ''}</span>)}
-              </div>
-            </motion.div>
-          );
-        })}
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <Pill icon={<PieChart />}>{cats.length} קטגוריות</Pill>
+          <h1 className="mt-3 text-[26px] font-semibold tracking-tight md:text-[34px]">קטגוריות <span className="text-white/35">· {s.month ? fmtMonthLong(s.month) : 'כל הזמן'}</span></h1>
+          <p className="mt-1 text-[13px] text-mute-2">שנה אחורה לכל קטגוריה · לחיצה על עמודה פותחת את החודש · לחיצה על הכרטיס מסננת את הסקירה</p>
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {cats.map((c, i) => (
+          <CatCard key={c.name} i={i} name={c.name} icon={c.icon} count={c.count} value={c.total} share={(c.total / total) * 100}
+            color={colorOf(c.name)} strip={strip} hist={hist[c.name] || {}} month={s.month} onPick={() => pick(c.name)} onMonth={s.setMonth} />
+        ))}
       </div>
     </div>
+  );
+}
+
+function CatCard({ i, name, icon, count, value, share, color, strip, hist, month, onPick, onMonth }: {
+  i: number; name: string; icon: string; count: number; value: number; share: number; color: string;
+  strip: string[]; hist: Record<string, number>; month: string; onPick: () => void; onMonth: (m: string) => void;
+}) {
+  const [ref, run] = useRun<HTMLDivElement>();
+  const v = useCount(value, run);
+  const [hm, setHm] = useState<number | null>(null);
+  const vals = strip.map(m => hist[m] || 0);
+  const sel = month ? strip.indexOf(month) : strip.length - 1;
+  const prevV = sel > 0 ? vals[sel - 1] : 0;
+  const pct = month && prevV ? ((value - prevV) / prevV) * 100 : null;
+  const avg = vals.reduce((a, b) => a + b, 0) / (vals.filter(Boolean).length || 1);
+  const shownI = hm ?? sel;
+
+  return (
+    <motion.div ref={ref} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .6, delay: Math.min(i * 0.05, .5), ease: [0.21, 0.45, 0.32, 0.9] }}
+      className="group relative overflow-hidden rounded-[28px] border border-line bg-ink-800 p-6 shadow-xl transition-colors hover:border-[#333233]">
+      <div aria-hidden className="absolute -bottom-20 -end-20 h-56 w-56 rounded-full opacity-0 blur-[100px] transition-opacity duration-700 group-hover:opacity-25" style={{ background: color }} />
+      <button onClick={onPick} className="relative block w-full text-start" data-cat-card={name}>
+        <div className="flex items-start justify-between gap-3">
+          <span className="pill !text-white/80"><i className="h-2 w-2 rounded-full" style={{ background: color, boxShadow: `0 0 8px ${color}` }} />{icon} {name}</span>
+          <span className="flex items-center gap-1 pt-1.5 text-[12px] font-medium text-mute-2 transition-colors group-hover:text-white">לסקירה <ChevronLeft size={14} /></span>
+        </div>
+        <div className="mt-5 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[12px] font-medium text-mute-1">{month ? 'החודש' : 'סה״כ'} · {count} עסקאות</p>
+            <p className="mt-1 text-[38px] font-normal leading-none tracking-tight tabular">₪{Math.round(v).toLocaleString('he-IL')}</p>
+          </div>
+          <SparkPath values={vals} color={color} width={96} height={40} strokeWidth={3} />
+        </div>
+        <div className="mt-4"><Delta pct={pct} label={pct !== null ? 'מהחודש הקודם' : ''} /></div>
+        <div className="mt-5">
+          <LiquidBar pct={share} color={color} height={30} index={i % 6}>
+            <span className="text-[11px] font-semibold text-white drop-shadow">נתח מההוצאה</span>
+            <span className="text-[12px] font-bold tabular text-white drop-shadow"><CountPct value={share} run={run} /></span>
+          </LiquidBar>
+        </div>
+      </button>
+      <div className="relative mt-6" onPointerLeave={() => setHm(null)}>
+        <div className="mb-2 flex justify-between text-[11px] text-mute-2">
+          <span>{strip[shownI] ? fmtMonthLong(strip[shownI]) : ''}</span>
+          <span className="tabular text-white/70">₪{fmt0(vals[shownI])} <span className="text-mute-2">· ממוצע ₪{fmt0(avg)}</span></span>
+        </div>
+        <div>
+          <GlowBars onHover={setHm} values={vals} labels={strip.map((m, k) => (k % 3 === (strip.length - 1) % 3 ? MONTH_NAMES[parseInt(m.slice(5), 10)] : ''))}
+            selected={sel} onPick={k => onMonth(strip[k])} color={color} height={84} />
+        </div>
+      </div>
+    </motion.div>
   );
 }

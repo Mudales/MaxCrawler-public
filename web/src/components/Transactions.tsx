@@ -282,7 +282,7 @@ function TxnCard({ t, toks, color, onCat, onDelete }: { t: Txn; toks: string[]; 
         )}
       </AnimatePresence>
       <motion.div drag="x" dragDirectionLock dragConstraints={{ left: -W, right: 0 }} dragElastic={0.08} onDragEnd={onEnd} animate={ctrl}
-        className="relative border-b border-white/[0.07] bg-ink px-1 py-3">
+        className="relative border-b border-white/[0.07] bg-ink-800 px-1 py-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">

@@ -44,10 +44,10 @@ export function MonthDial() {
                 {mo === 1 && k > 0 && <span className="absolute -top-0.5 start-0 text-[9px] font-semibold text-white/35">{d.month.slice(0, 4)}</span>}
                 <span className="flex h-7 w-full items-end justify-center">
                   <motion.i initial={false} animate={{ height: `${Math.max(10, (d.total / max) * 100)}%` }}
-                    className={`w-[14px] rounded-[2px] ${on ? 'bg-violet-glow' : hover === d.month ? 'bg-white/60' : 'bg-white/[0.18] group-hover:bg-white/50'}`} />
+                    className={`w-[14px] rounded-t-[4px] ${on ? 'bg-gradient-to-t from-violet-glow to-violet-soft shadow-[0_0_14px_rgba(168,85,247,.6)]' : hover === d.month ? 'bg-white/40' : 'bg-white/[0.1] group-hover:bg-white/30'}`} />
                 </span>
                 <span className={`text-[11px] leading-none ${on ? 'font-bold text-white' : 'text-white/45'}`}>{MONTH_NAMES[mo]}</span>
-                {on && <motion.span layoutId="dial-on" className="absolute -bottom-[7px] h-[2px] w-full bg-violet-glow" />}
+                {on && <motion.span layoutId="dial-on" className="absolute -bottom-[6px] h-[3px] w-4 rounded-full bg-violet-glow shadow-glow" />}
               </button>
             );
           })}

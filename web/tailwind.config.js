@@ -1,38 +1,36 @@
 /** @type {import('tailwindcss').Config} */
-// "Evening paper" palette: a flat warm-black ground, warm paper text, one violet
-// accent used sparingly. `white` is remapped to the paper tone, so every
-// text-white/xx and border-white/xx in the app reads warm rather than blue-white.
+// Velara palette (Jiro Build "AI Budget Tracker – Velara"): near-black ground,
+// graphite cards with hairline borders, one purple accent (#A955F6).
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        white: '#efe9df',
-        ink: { DEFAULT: '#0f0e12', 900: '#131217', 800: '#18171d', 700: '#201e26' },
-        violet: { glow: '#9277ff', soft: '#bcaaff' },
-        cyan: { glow: '#67c6bb' },
-        rose: { glow: '#ff7a6b' },
-        moss: '#9fd18b',
-        primary: '#9277ff',
+        ink: { DEFAULT: '#050506', 900: '#0c0c0e', 800: '#111011', 700: '#161717', 600: '#1b1a1b' },
+        line: { DEFAULT: '#232322', 2: '#2a2a2a' },
+        mute: { 1: '#898989', 2: '#676766', 3: '#545555' },
+        violet: { glow: '#A955F6', soft: '#c085fd', pale: '#e9d4fe', deep: '#8b5df7' },
+        cyan: { glow: '#22d3ee' },
+        rose: { glow: '#ff5c7a' },
+        moss: '#2ecd71',
+        primary: '#A955F6',
       },
       fontFamily: {
-        sans: ['"IBM Plex Sans Hebrew"', 'system-ui', 'sans-serif'],
-        display: ['"Frank Ruhl Libre"', '"IBM Plex Sans Hebrew"', 'serif'],
+        sans: ['"IBM Plex Sans Hebrew"', 'Inter', 'system-ui', 'sans-serif'],
+        display: ['"IBM Plex Sans Hebrew"', 'Inter', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        glow: '0 0 0 1px rgba(146,119,255,.35)',
-        'glow-cyan': '0 0 0 1px rgba(103,198,187,.35)',
-        lift: '0 18px 40px -24px rgba(0,0,0,.9)',
+        glow: '0 0 20px rgba(168,85,247,.3)',
+        'glow-lg': '0 0 40px rgba(168,85,247,.5)',
+        lift: '0 30px 80px -30px rgba(0,0,0,.95)',
       },
       keyframes: {
         'spin-slow': { to: { transform: 'rotate(360deg)' } },
         shimmer: { '0%': { backgroundPosition: '-200% 0' }, '100%': { backgroundPosition: '200% 0' } },
-        drift: { '0%,100%': { backgroundPosition: '0% 50%' }, '50%': { backgroundPosition: '100% 50%' } },
       },
       animation: {
         'spin-slow': 'spin-slow 6s linear infinite',
         shimmer: 'shimmer 2.2s linear infinite',
-        drift: 'drift 14s ease-in-out infinite',
       },
     },
   },

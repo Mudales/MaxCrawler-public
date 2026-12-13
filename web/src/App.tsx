@@ -6,6 +6,7 @@ import { aggregateByCategory, colorFor } from '@/lib/data';
 import { useIsMobile, useOnline } from '@/lib/hooks';
 import { Background } from '@/components/Background';
 import { Header } from '@/components/Header';
+import { Sidebar } from '@/components/Sidebar';
 import { BottomNav } from '@/components/BottomNav';
 import { Drawer } from '@/components/Drawer';
 import { AddSheet, CategoriesSheet, DangerSheet, InstallSheet, MerchantsSheet, RecurringSheet, SyncSheet } from '@/components/sheets';
@@ -51,7 +52,7 @@ export default function App() {
           {s.status === 'loading' ? <Loader /> : (
             <div className="max-w-md p-8">
               <div className="mb-5 flex justify-center"><Logo size={64} /></div>
-              <h1 className="h-display mb-3 text-4xl">{s.status === 'empty' ? 'עוד אין נתונים' : 'לא ניתן לטעון נתונים'}</h1>
+              <h1 className="h-display mb-3 text-3xl">{s.status === 'empty' ? 'עוד אין נתונים' : 'לא ניתן לטעון נתונים'}</h1>
               <p className="mb-6 text-sm leading-relaxed text-white/55">
                 {s.status === 'empty' ? 'הריצו סנכרון ראשון כדי למשוך עסקאות מ-MAX, או הוסיפו הוצאה ידנית.' : s.error}
               </p>
@@ -70,25 +71,30 @@ export default function App() {
     <>
       <Background />
       {mobile && <PullToRefresh onRefresh={async () => { await s.reload(); s.loadInsights(true); s.toast('הנתונים רועננו'); }} />}
-      <Header />
-      <AnimatePresence>
-        {!online && (
-          <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden bg-amber-400/10 text-amber-100">
-            <div className="mx-auto flex max-w-[1280px] items-center gap-2 px-4 py-2 text-xs md:px-8">
-              <CloudOff size={14} /> אין חיבור — מוצגים הנתונים האחרונים שנשמרו{s.lastLoaded ? ` (${s.lastLoaded.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })})` : ''}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <main className="mx-auto max-w-[1280px] px-4 pb-[calc(110px+var(--sab))] pt-6 md:px-8 md:pb-24 md:pt-8">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={s.tab} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: .22 }}>
-            {s.tab === 'main' && <Overview colorOf={colorOf} />}
-            {s.tab === 'cats' && <CategoriesView colorOf={colorOf} />}
-            {s.tab === 'insights' && <InsightsView colorOf={colorOf} />}
-          </motion.div>
-        </AnimatePresence>
-      </main>
+      <div className="flex min-h-[100dvh]">
+        <Sidebar />
+        <div className="min-w-0 flex-1">
+          <Header />
+          <AnimatePresence>
+            {!online && (
+              <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden bg-amber-400/10 text-amber-100">
+                <div className="mx-auto flex max-w-[1320px] items-center gap-2 px-4 py-2 text-xs md:px-8">
+                  <CloudOff size={14} /> אין חיבור — מוצגים הנתונים האחרונים שנשמרו{s.lastLoaded ? ` (${s.lastLoaded.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })})` : ''}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <main className="mx-auto max-w-[1320px] px-3 pb-[calc(110px+var(--sab))] pt-5 sm:px-4 md:px-8 md:pb-24 md:pt-8">
+            <AnimatePresence mode="wait">
+              <motion.div key={s.tab} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: .22 }}>
+                {s.tab === 'main' && <Overview colorOf={colorOf} />}
+                {s.tab === 'cats' && <CategoriesView colorOf={colorOf} />}
+                {s.tab === 'insights' && <InsightsView colorOf={colorOf} />}
+              </motion.div>
+            </AnimatePresence>
+          </main>
+        </div>
+      </div>
       <BottomNav />
       <Drawer />
       <SyncSheet /><AddSheet /><RecurringSheet /><MerchantsSheet /><CategoriesSheet /><DangerSheet /><InstallSheet />
