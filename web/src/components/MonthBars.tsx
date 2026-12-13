@@ -3,11 +3,10 @@ import { useRef, useState } from 'react';
 import { fmtMonth, ils } from '@/lib/format';
 
 /**
- * The bar "wave" from Jiro's Velara dashboard preview, made live: one bar per month,
- * the selected one lit. Tap a bar — or drag across them on touch — to change month.
+ * One bar per month, the selected one lit. Tap a bar — or drag across them on touch — to change month.
  */
-export function MonthBars({ data, selected, onSelect, height = 132 }: {
-  data: { month: string; total: number }[]; selected: string; onSelect: (m: string) => void; height?: number;
+export function MonthBars({ data, selected, onSelect, height = 180, color = '#9277ff' }: {
+  data: { month: string; total: number }[]; selected: string; onSelect: (m: string) => void; height?: number; color?: string;
 }) {
   const max = Math.max(1, ...data.map(d => d.total));
   const wrap = useRef<HTMLDivElement>(null);
@@ -31,7 +30,7 @@ export function MonthBars({ data, selected, onSelect, height = 132 }: {
     <div>
       <div className="mb-2 flex h-5 items-center justify-between text-xs text-white/50">
         <span>{shownRow ? fmtMonth(shownRow.month) : 'כל הזמן'}</span>
-        <span className="tabular font-semibold text-white/80">{shownRow ? ils(shownRow.total) : ''}</span>
+        <span className="font-display text-base font-bold text-white">{shownRow ? ils(shownRow.total) : ''}</span>
       </div>
       <div ref={wrap} className="flex touch-pan-y items-end gap-[5px]" style={{ height }}
         onPointerDown={e => { scrubbing.current = e.pointerType !== 'mouse'; const m = monthAt(e.clientX); if (m) onSelect(m); }}
@@ -45,15 +44,14 @@ export function MonthBars({ data, selected, onSelect, height = 132 }: {
           return (
             <motion.div key={d.month} role="option" aria-selected={on} aria-label={`${fmtMonth(d.month)} ${ils(d.total)}`}
               initial={{ height: 0 }} animate={{ height: `${pct}%` }} transition={{ duration: .7, delay: i * 0.025, ease: [0.25, 1, 0.5, 1] }}
-              className={`relative flex-1 cursor-pointer rounded-t-lg transition-colors ${on
-                ? 'bg-gradient-to-t from-violet-glow to-[#c4b5fd] shadow-[0_0_32px_rgba(124,92,255,.65)]'
-                : hover === d.month ? 'bg-white/25' : 'bg-white/[0.09]'}`} />
+              className="relative flex-1 cursor-pointer rounded-t-[3px] transition-colors"
+              style={{ background: on || hover === d.month ? color : 'rgba(239,233,223,.14)' }} />
           );
         })}
       </div>
       <div className="mt-2 flex gap-[5px] text-[9px] text-white/30">
         {data.map((d, i) => (
-          <span key={d.month} className={`flex-1 text-center ${d.month === selected ? 'font-semibold text-violet-soft' : ''}`}>
+          <span key={d.month} className={`flex-1 text-center ${d.month === selected ? 'font-semibold text-white' : ''}`}>
             {(data.length <= 12 || i % 2 === 0) ? fmtMonth(d.month).split(' ')[0] : ''}
           </span>
         ))}

@@ -58,7 +58,7 @@ export function Sheet({ open, onClose, title, subtitle, children, footer, side, 
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[80]" role="presentation">
-          <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-[3px]"
+          <motion.div className="absolute inset-0 bg-black/60 "
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <div className={asSide || mobile ? '' : 'pointer-events-none absolute inset-0 grid place-items-center p-4'}>
             <motion.div
@@ -78,7 +78,7 @@ export function Sheet({ open, onClose, title, subtitle, children, footer, side, 
                     {subtitle && <div className="mt-1 text-xs text-white/45">{subtitle}</div>}
                   </div>
                   <button data-close onClick={onClose} aria-label="סגירה"
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white/50 hover:bg-white/5 hover:text-white">
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-white/50 hover:bg-white/5 hover:text-white">
                     <X size={20} />
                   </button>
                 </div>

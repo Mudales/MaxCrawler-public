@@ -29,16 +29,32 @@ npm run build    # → web/dist, served by server.py at /
 | `src/components/` | Header, month strip, charts, transactions, sheets, command palette |
 | `src/jiro/` | Components from [Jiro Build](https://jiro.build), kept as shipped |
 
+### Design
+
+An "evening paper" look rather than a dashboard template: a flat warm-black ground with
+paper grain, Frank Ruhl Libre for headlines and figures, IBM Plex Sans Hebrew for text,
+hairline rules instead of boxed cards, and one violet accent. Category colours come from
+MAX.
+
 ### What is new compared to the classic dashboard
 
-- **Spending ring** — tap a slice to drill into that category's merchants; the overview
-  filters to it.
-- **Month bars** in the headline panel and a **24-month timeline** on תובנות — scrub with
-  a finger or the mouse, tap to make that month the dashboard's month.
+- **The headline figure** is cut out of Jiro's Fluid Gradient Engine: a canvas paints
+  the video only inside the digits (a still gradient on phones and with reduced motion).
+- **Month dial** in the header: one bar per month, its height that month's spend. Tap
+  or drag it; ← → step months anywhere on the page.
+- **Spending pace**: this month's running total against a typical month (median of the
+  six before, with their range), scrubbable by day, plus a month-end projection.
+- **Category ribbon**: every category as one proportional strip. Hovering a category
+  lights it across the page — ribbon, list, the day calendar and the merchant list all
+  switch to it; clicking filters.
+- **Day calendar**: the month shaded by spend per day; tap a day to list just it.
+- **Top merchants**: tap one to search its whole history.
+- **Ledger**: transactions grouped by day with day totals.
+- **Categories** are small multiples on a shared clock: point at a month in one and
+  every category shows that month.
 - **Command palette** — Ctrl/⌘ K (or `/`, or the search tab on a phone): jump to a view,
   switch person, run an action, or find any charge, merchant or category.
-- **Swipe** a transaction card left on a phone for category / delete.
-- **Pull to refresh** on a phone.
+- **Swipe** a transaction left on a phone for category / delete; **pull to refresh**.
 - Restore a charge to MAX's category (or the merchant rule) after overriding it.
 
 ### Phone and installed app
@@ -58,15 +74,11 @@ npm run build    # → web/dist, served by server.py at /
 
 | Component | Used as |
 | --- | --- |
-| Fluid Gradient Engine | App background (video self-hosted so the PWA works offline) |
+| Fluid Gradient Engine | Painted inside the headline figure (video self-hosted so the PWA works offline) |
 | Light Beam Button | Header sync button |
-| Glow Color | Hero actions (add expense, CSV) |
 | Glow Button | Empty-state sync |
-| Velara AI Budget Tracker (design) | Headline panel: glass card, purple glow, bar wave |
-| Stats & Metrics 01 Kelo / 02 Luma (design) | Count-up numbers; rotating glow edge on KPI and category cards |
 
-The first four are files in `src/jiro/`, unmodified. The last two are marketing sections,
-so their patterns were rebuilt as app components rather than embedded.
+They are files in `src/jiro/`, unmodified apart from the video path.
 
 ## The classic dashboard (`max.html`)
 

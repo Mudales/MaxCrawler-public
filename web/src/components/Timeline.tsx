@@ -13,7 +13,7 @@ export function Timeline({ data, selected, partial, onSelect }: {
   const wrap = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(600);
   const [hover, setHover] = useState<number | null>(null);
-  const H = 190, PAD_T = 26, PAD_B = 26;
+  const H = 240, PAD_T = 26, PAD_B = 26;
 
   useEffect(() => {
     const el = wrap.current;
@@ -60,10 +60,10 @@ export function Timeline({ data, selected, partial, onSelect }: {
       <svg width={w} height={H} className="block overflow-visible" role="img" aria-label="מגמת הוצאות חודשית">
         <defs>
           <linearGradient id="tl-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#7c5cff" stopOpacity=".55" /><stop offset=".6" stopColor="#22d3ee" stopOpacity=".08" /><stop offset="1" stopColor="#22d3ee" stopOpacity="0" />
+            <stop offset="0" stopColor="#9277ff" stopOpacity=".28" /><stop offset="1" stopColor="#9277ff" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="tl-line" x1="1" x2="0" y1="0" y2="0">
-            <stop offset="0" stopColor="#22d3ee" /><stop offset="1" stopColor="#a78bfa" />
+            <stop offset="0" stopColor="#9277ff" /><stop offset="1" stopColor="#9277ff" />
           </linearGradient>
         </defs>
         <line x1={0} x2={w} y1={y(avg)} y2={y(avg)} stroke="rgba(255,255,255,.14)" strokeDasharray="4 6" />
@@ -71,14 +71,14 @@ export function Timeline({ data, selected, partial, onSelect }: {
         <motion.path d={area} fill="url(#tl-fill)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1 }} />
         <motion.path d={line} fill="none" stroke="url(#tl-line)" strokeWidth={2.5} strokeLinecap="round"
           initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4, ease: [0.25, 1, 0.5, 1] }}
-          style={{ filter: 'drop-shadow(0 0 8px rgba(124,92,255,.7))' }} />
+          />
         {data.map((d, i) => (
           <g key={d.month}>
             <circle cx={x(i)} cy={y(d.total)} r={i === sel ? 6 : 3.2}
-              fill={partial.has(d.month) ? '#07060d' : i === sel ? '#fff' : '#a78bfa'}
-              stroke={i === sel ? '#7c5cff' : '#a78bfa'} strokeWidth={i === sel ? 3 : 1.5} />
+              fill={partial.has(d.month) ? '#0f0e12' : i === sel ? '#efe9df' : '#9277ff'}
+              stroke={i === sel ? '#efe9df' : '#9277ff'} strokeWidth={i === sel ? 3 : 1.5} />
             {(n <= 12 || i % 3 === 0 || i === n - 1) && (
-              <text x={x(i)} y={H - 6} textAnchor="middle" fill={i === sel ? '#c4b5fd' : 'rgba(255,255,255,.35)'} fontSize="10" fontWeight={i === sel ? 700 : 400}>
+              <text x={x(i)} y={H - 6} textAnchor="middle" fill={i === sel ? '#efe9df' : 'rgba(239,233,223,.38)'} fontSize="10" fontWeight={i === sel ? 700 : 400}>
                 {fmtMonth(d.month)}
               </text>
             )}
@@ -89,10 +89,10 @@ export function Timeline({ data, selected, partial, onSelect }: {
         )}
       </svg>
       {focus !== null && data[focus] && (
-        <div className="pointer-events-none absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-xl border border-white/10 bg-ink-800/95 px-3 py-1.5 text-xs shadow-xl backdrop-blur"
+        <div className="pointer-events-none absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-md bg-white px-3 py-1.5 text-xs text-ink"
           style={{ left: Math.min(w - 70, Math.max(70, x(focus))) }}>
-          <b className="tabular">{ils(data[focus].total)}</b>
-          <span className="ms-1.5 text-white/50">{fmtMonthLong(data[focus].month)}{partial.has(data[focus].month) ? ' · חלקי' : ''}</span>
+          <b className="font-display text-sm">{ils(data[focus].total)}</b>
+          <span className="ms-1.5 text-ink/60">{fmtMonthLong(data[focus].month)}{partial.has(data[focus].month) ? ' · חלקי' : ''}</span>
         </div>
       )}
     </div>

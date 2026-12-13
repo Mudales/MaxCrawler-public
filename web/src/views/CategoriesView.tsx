@@ -1,90 +1,81 @@
 import { motion } from 'framer-motion';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useStore } from '@/state/store';
 import { aggregateByCategory, categoryHistory } from '@/lib/data';
-import { fmt, fmt0, fmtMonth, MONTH_NAMES } from '@/lib/format';
+import { fmt0, fmtMonthLong, MONTH_NAMES } from '@/lib/format';
+import { SectionHead } from '@/components/SectionHead';
 
-const STRIP = 6;
+const SPAN = 12;
 
-/** One card per category with its monthly bars; tapping a card filters the overview. */
+/**
+ * Small multiples: a year of bars per category on a shared clock. Point at a month
+ * in any one of them and every category shows that month. Tap to filter the overview.
+ */
 export function CategoriesView({ colorOf }: { colorOf: (n: string) => string }) {
   const s = useStore();
   const cats = useMemo(() => aggregateByCategory(s.base), [s.base]);
   const hist = useMemo(() => categoryHistory(s.personAll), [s.personAll]);
   const end = s.month ? s.months.indexOf(s.month) : s.months.length - 1;
-  const strip = s.months.slice(Math.max(0, end - STRIP + 1), end + 1);
+  const strip = s.months.slice(Math.max(0, end - SPAN + 1), end + 1);
+  const [hm, setHm] = useState<string | null>(null);
+  const shown = hm || strip[strip.length - 1];
 
   const pick = (name: string) => {
-    const was = s.catFilter === name;
-    s.setCatFilter(was ? '' : name);
-    if (!was) { s.setTab('main'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    s.setCatFilter(name);
+    s.setTab('main');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
     <div>
-      <div className="mb-4 flex items-baseline justify-between">
-        <h2 className="text-xl font-semibold">קטגוריות</h2>
-        <span className="text-xs text-white/40">{cats.length} קטגוריות · לחיצה מסננת את הסקירה</span>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <SectionHead title={hm ? `קטגוריות · ${fmtMonthLong(hm)}` : 'קטגוריות'}
+        note={hm ? 'הזיזו את הסמן בין החודשים · כל הקטגוריות זזות יחד' : `${cats.length} קטגוריות · שנה אחורה · הצביעו על חודש כדי להשוות`} />
+      <div className="grid gap-px overflow-hidden rounded-lg bg-white/10 sm:grid-cols-2 xl:grid-cols-3" onPointerLeave={() => setHm(null)}>
         {cats.map((c, i) => {
           const color = colorOf(c.name);
           const h = hist[c.name] || {};
           const vals = strip.map(m => h[m] || 0);
           const maxV = Math.max(...vals, 1);
+          const v = h[shown] || 0;
+          const prevM = strip[strip.indexOf(shown) - 1];
+          const pv = prevM ? h[prevM] || 0 : 0;
+          const pct = pv ? ((v - pv) / pv) * 100 : null;
+          const avg = vals.reduce((a, b) => a + b, 0) / (vals.filter(Boolean).length || 1);
           return (
-            <motion.button key={c.name} onClick={() => pick(c.name)} aria-pressed={s.catFilter === c.name}
-              initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.035, .5) }}
-              whileTap={{ scale: .98 }} style={{ ['--edge' as string]: color }}
-              className={`glow-edge rounded-3xl border border-white/[0.06] p-4 text-start md:p-5 ${s.catFilter === c.name ? 'is-on' : ''}`}>
-              <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-xl" style={{ background: `${color}22`, boxShadow: `inset 0 0 0 1px ${color}33` }}>{c.icon}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-semibold">{c.name}</div>
-                  <div className="text-xs text-white/40">{c.count} עסקאות</div>
-                </div>
-              </div>
-              <div className="mt-4 flex items-end justify-between gap-2">
-                <span className="tabular text-2xl font-bold" style={{ color }}>₪{fmt0(c.total)}</span>
-                <DeltaChip vals={vals} strip={strip} allTime={!s.month} />
-              </div>
-              <div className="mt-4 flex h-[60px] items-end gap-1.5">
+            <motion.div key={c.name} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(i * 0.03, .4) }}
+              className="group bg-ink p-5 md:p-6">
+              <button onClick={() => pick(c.name)} className="flex w-full items-start justify-between gap-3 text-start">
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2 text-[15px]"><i className="h-3 w-3 shrink-0 rounded-sm" style={{ background: color }} /><span className="truncate">{c.icon} {c.name}</span></span>
+                  <span className="mt-2 block font-display text-[34px] font-bold leading-none">₪{fmt0(v)}</span>
+                  <span className="mt-1.5 block text-xs text-white/45">
+                    {pct === null ? (v ? 'חדש בחודש הזה' : 'ללא הוצאה') : <><b className={pct > 0 ? 'text-rose-glow' : 'text-moss'}>{pct > 0 ? '↑' : '↓'} {Math.abs(pct).toFixed(0)}%</b> מהחודש הקודם</>}
+                    <span className="text-white/30"> · ממוצע ₪{fmt0(avg)}</span>
+                  </span>
+                </span>
+                <span className="shrink-0 pt-1 text-xs text-white/30 opacity-0 transition group-hover:opacity-100">לסקירה ←</span>
+              </button>
+              <div className="relative mt-5 flex h-[72px] items-end gap-[3px]" role="group" aria-label={`${c.name} לפי חודש`}>
+                <i className="pointer-events-none absolute inset-x-0 border-t border-dashed border-white/20" style={{ bottom: `${(avg / maxV) * 100}%` }} />
                 {strip.map((m, mi) => {
-                  const v = vals[mi];
-                  const cur = mi === strip.length - 1;
-                  const pct = v > 0 ? Math.max((v / maxV) * 100, 6) : 0;
+                  const val = vals[mi];
+                  const lit = m === shown;
                   return (
-                    <div key={m} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${fmtMonth(m)} · ${v > 0 ? '₪' + fmt(v) : 'ללא הוצאה'}`}>
-                      <div className="flex w-full flex-1 items-end rounded-md bg-white/[0.03]">
-                        <motion.div className="w-full rounded-md" initial={{ height: 0 }} animate={{ height: `${pct}%` }} transition={{ duration: .6, delay: mi * .04 }}
-                          style={{ background: cur ? color : 'rgba(255,255,255,.14)', boxShadow: cur ? `0 0 16px ${color}88` : undefined }} />
-                      </div>
-                      <span className={`text-[9px] ${cur ? 'font-semibold text-white/80' : 'text-white/30'}`}>{MONTH_NAMES[parseInt(m.slice(5), 10)]}</span>
-                    </div>
+                    <button key={m} onPointerEnter={() => setHm(m)} onFocus={() => setHm(m)} onClick={() => s.setMonth(m)}
+                      aria-label={`${fmtMonthLong(m)} ₪${fmt0(val)}`} className="flex h-full flex-1 items-end">
+                      <motion.i className="block w-full rounded-t-[2px]" initial={{ height: 0 }} animate={{ height: `${val > 0 ? Math.max(4, (val / maxV) * 100) : 2}%` }}
+                        transition={{ duration: .5, delay: mi * .02 }} style={{ background: lit ? color : 'rgba(239,233,223,.16)' }} />
+                    </button>
                   );
                 })}
               </div>
-            </motion.button>
+              <div className="mt-1.5 flex gap-[3px] text-[9px] text-white/30">
+                {strip.map((m, mi) => <span key={m} className={`flex-1 text-center ${m === shown ? 'font-bold text-white' : ''}`}>{mi % 3 === 0 || m === shown ? MONTH_NAMES[parseInt(m.slice(5), 10)] : ''}</span>)}
+              </div>
+            </motion.div>
           );
         })}
       </div>
     </div>
   );
-}
-
-/** Month-over-month when one month is in view; a monthly average for all time. */
-function DeltaChip({ vals, strip, allTime }: { vals: number[]; strip: string[]; allTime: boolean }) {
-  const cls = 'rounded-full px-2.5 py-1 text-[11px] font-semibold';
-  if (allTime) {
-    const n = strip.length || 1;
-    return <span className={`${cls} bg-white/5 text-white/55`}>⌀ ₪{fmt0(vals.reduce((a, b) => a + b, 0) / n)}/חודש</span>;
-  }
-  if (vals.length < 2) return null;
-  const cur = vals[vals.length - 1], prev = vals[vals.length - 2];
-  if (prev === 0) return cur > 0 ? <span className={`${cls} bg-rose-glow/15 text-rose-glow`}>חדש החודש</span> : null;
-  const pct = ((cur - prev) / prev) * 100;
-  if (Math.abs(pct) < 1) return <span className={`${cls} bg-white/5 text-white/55`}>≈ ללא שינוי</span>;
-  const up = pct > 0;
-  return <span title={`${fmtMonth(strip[strip.length - 2])}: ₪${fmt(prev)} → ₪${fmt(cur)}`}
-    className={`${cls} ${up ? 'bg-rose-glow/15 text-rose-glow' : 'bg-emerald-300/15 text-emerald-300'}`}>{up ? '↑' : '↓'} {Math.abs(pct).toFixed(0)}%</span>;
 }

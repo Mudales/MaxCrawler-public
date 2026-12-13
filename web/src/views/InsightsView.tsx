@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
-import { AlertTriangle, CalendarClock, Hourglass, Scale, TrendingUp } from 'lucide-react';
+import { CalendarClock, Hourglass, Scale, TrendingUp } from 'lucide-react';
+import { SectionHead } from '@/components/SectionHead';
 import { useMemo } from 'react';
 import { useStore } from '@/state/store';
 import { monthlyTotals } from '@/lib/data';
@@ -15,7 +16,7 @@ export function InsightsView({ colorOf }: { colorOf: (n: string) => string }) {
   const partial = useMemo(() => new Set(Object.keys(ins?.overview.completeness.partial || {})), [ins]);
 
   if (!ins) {
-    return <div className="glass grid min-h-[300px] place-items-center text-sm text-white/45">
+    return <div className="grid min-h-[300px] place-items-center text-sm text-white/45">
       {s.insightsError ? <span className="text-rose-glow">שגיאה: {s.insightsError}</span> : <Loader />}
     </div>;
   }
@@ -38,53 +39,56 @@ export function InsightsView({ colorOf }: { colorOf: (n: string) => string }) {
     { label: 'מול חציון 12 חודשים', icon: Scale, big: L.vs_median_pct !== null ? pctText(L.vs_median_pct) : '—', sub: L.median_12m !== null ? `חציון ₪${fmt0(L.median_12m)}` : '', tone: deltaTone(L.vs_median_pct) },
   ] : [];
 
-  const sevColor = (v: number) => (v >= 60 ? '#ff5c8a' : v >= 30 ? '#ffa63e' : '#22d3ee');
+  const sev = (v: number) => (v >= 60 ? { c: '#ff7a6b', l: 'חריג מאוד' } : v >= 30 ? { c: '#f2b25c', l: 'חריג' } : { c: '#67c6bb', l: 'לתשומת לב' });
 
   return (
-    <div className={`space-y-4 transition-opacity md:space-y-5 ${s.insightsLoading ? 'opacity-60' : ''}`}>
-      <section className="glass overflow-hidden p-4 md:p-6">
-        <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="text-lg font-semibold">ציר הזמן</h2>
-          <span className="text-xs text-white/40">גררו לקריאה · הקישו לבחירת חודש</span>
-        </div>
+    <div className={`space-y-14 transition-opacity ${s.insightsLoading ? 'opacity-60' : ''}`}>
+      <section>
+        <SectionHead title="שנתיים במבט אחד" note="גררו לקריאה · הקישו על נקודה כדי לפתוח את החודש" />
         <Timeline data={series} selected={s.month} partial={partial} onSelect={s.setMonth} />
+        {notes.map((n, i) => (
+          <p key={i} className="mt-4 flex items-start gap-3 border-s-2 border-[#f2b25c] ps-4 text-sm leading-relaxed text-white/75">
+            <Hourglass size={16} className="mt-0.5 shrink-0 text-[#f2b25c]" /><span>{n}</span>
+          </p>
+        ))}
+        <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-white/10 lg:grid-cols-4">
+          {stats.map(st => (
+            <div key={st.label} className="bg-ink py-4 pe-4 lg:px-5 lg:first:ps-0">
+              <dt className="text-xs text-white/45">{st.label}</dt>
+              <dd className={`mt-1 font-display text-[30px] font-bold leading-tight md:text-[36px] ${st.tone}`}>{st.big}</dd>
+              <dd className="truncate text-xs text-white/40">{st.sub}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
-      {notes.map((n, i) => (
-        <div key={i} className="flex items-start gap-3 rounded-2xl border border-amber-300/20 bg-amber-300/[0.06] px-4 py-3 text-sm text-amber-100/90">
-          <Hourglass size={18} className="mt-0.5 shrink-0 text-amber-300" /><span>{n}</span>
-        </div>
-      ))}
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map((st, i) => (
-          <motion.div key={st.label} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .06 }} className="glass p-4 md:p-5">
-            <div className="mb-2 flex items-center gap-2 text-[11px] text-white/45"><st.icon size={14} />{st.label}</div>
-            <div className={`tabular text-[26px] font-bold md:text-3xl ${st.tone}`}>{st.big}</div>
-            <div className="mt-1 truncate text-[11px] text-white/40">{st.sub}</div>
-          </motion.div>
-        ))}
-      </div>
-
-      <div className="grid gap-4 md:gap-5 xl:grid-cols-2">
-        <section className="glass p-4 md:p-6">
-          <h2 className="mb-1 text-lg font-semibold">מגמות בקטגוריות</h2>
-          <p className="mb-4 text-xs text-white/40">כל קטגוריה מול החציון שלה</p>
+      <div className="grid gap-14 xl:grid-cols-2">
+        <section>
+          <SectionHead title="מה זז החודש" note="כל קטגוריה מול החציון שלה" />
           {material.length ? (
-            <ul className="space-y-2">
+            <ul>
               {material.map((t, i) => {
                 const color = colorOf(t.category_name);
+                const p = t.pct ?? 0;
+                const w = Math.min(100, Math.abs(p) / 3);   // 300% fills the half
                 return (
-                  <motion.li key={t.category_id} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * .04 }}
-                    className="grid grid-cols-[1fr_auto_auto] items-center gap-3 rounded-2xl border border-white/[0.05] bg-white/[0.02] px-3.5 py-3">
+                  <motion.li key={t.category_id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * .04 }}
+                    className="grid grid-cols-[minmax(0,1fr)_120px_76px] items-center gap-4 border-b border-white/[0.07] py-3">
                     <div className="min-w-0">
-                      <div className="truncate font-medium">{t.category_name}</div>
-                      <div className="truncate text-[11px] text-white/40">חציון ₪{fmt0(t.baseline_median)} · {t.months_of_history} חודשי היסטוריה</div>
+                      <div className="flex items-center gap-2 truncate text-[15px]"><i className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: color }} />{t.category_name}</div>
+                      <div className="mt-1 flex items-center gap-3 text-[11px] text-white/40">
+                        <Sparkline values={t.history} color={color} width={64} height={18} />
+                        <span className="truncate">חציון ₪{fmt0(t.baseline_median)} · {t.months_of_history} ח׳</span>
+                      </div>
                     </div>
-                    <Sparkline values={t.history} color={color} width={76} />
-                    <div className="w-[76px] text-end">
-                      <div className="tabular text-sm font-semibold">₪{fmt0(t.total)}</div>
-                      <div className={`tabular text-xs font-bold ${deltaTone(t.pct)}`}>{pctText(t.pct)}</div>
+                    <div className="relative h-2.5" aria-hidden>
+                      <i className="absolute inset-y-[-4px] start-1/2 w-px bg-white/25" />
+                      <motion.i className={`absolute inset-y-0 rounded-sm ${p > 0 ? 'end-1/2' : 'start-1/2'}`} style={{ background: p > 0 ? '#ff7a6b' : '#9fd18b' }}
+                        initial={{ width: 0 }} animate={{ width: `${w / 2}%` }} transition={{ duration: .6, delay: i * .04 }} />
+                    </div>
+                    <div className="text-end">
+                      <div className="font-display text-[17px] font-bold">₪{fmt0(t.total)}</div>
+                      <div className={`text-xs font-semibold ${deltaTone(t.pct)}`}>{pctText(t.pct)}</div>
                     </div>
                   </motion.li>
                 );
@@ -93,30 +97,24 @@ export function InsightsView({ colorOf }: { colorOf: (n: string) => string }) {
           ) : <Empty>אין שינוי מהותי בקטגוריות החודש</Empty>}
         </section>
 
-        <section className="glass p-4 md:p-6">
-          <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold">
-            חריגות {ins.anomalies.length > 0 && <span className="rounded-full bg-rose-glow/90 px-2 text-xs leading-5">{ins.anomalies.length}</span>}
-          </h2>
-          <p className="mb-4 text-xs text-white/40">סוחר חדש, חיוב גבוה מהרגיל, מנוי שהתייקר</p>
+        <section>
+          <SectionHead title={`חריגות${ins.anomalies.length ? ` · ${ins.anomalies.length}` : ''}`} note="סוחר חדש, חיוב גבוה מהרגיל, מנוי שהתייקר" />
           {ins.anomalies.length ? (
-            <ul className="space-y-2">
+            <ol>
               {ins.anomalies.map((a, i) => {
-                const c = sevColor(a.severity);
+                const v = sev(a.severity);
                 return (
-                  <motion.li key={i} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * .04 }}
-                    className="relative overflow-hidden rounded-2xl border bg-white/[0.02] px-4 py-3" style={{ borderColor: `${c}33` }}>
-                    <div className="absolute inset-y-0 start-0 w-1" style={{ background: c, boxShadow: `0 0 16px ${c}` }} />
-                    <div className="flex items-start gap-3">
-                      <AlertTriangle size={16} className="mt-0.5 shrink-0" style={{ color: c }} />
-                      <div className="min-w-0">
-                        <div className="text-sm leading-relaxed">{a.message}</div>
-                        <div className="mt-1 text-[11px] text-white/40">{a.date}{a.category_name ? ` · ${a.category_name}` : ''}</div>
-                      </div>
+                  <motion.li key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * .03 }}
+                    className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 border-b border-white/[0.07] py-3.5">
+                    <span className="mt-1.5 h-3 w-3 rounded-sm" style={{ background: v.c }} title={v.l} />
+                    <div>
+                      <p className="text-[15px] leading-relaxed text-white/90">{a.message}</p>
+                      <p className="mt-1 text-xs text-white/40"><span style={{ color: v.c }}>{v.l}</span> · {a.date}{a.category_name ? ` · ${a.category_name}` : ''}</p>
                     </div>
                   </motion.li>
                 );
               })}
-            </ul>
+            </ol>
           ) : <Empty>לא נמצאו חריגות בחודש הזה</Empty>}
         </section>
       </div>
@@ -124,12 +122,12 @@ export function InsightsView({ colorOf }: { colorOf: (n: string) => string }) {
   );
 }
 
-const Empty = ({ children }: { children: React.ReactNode }) => <div className="rounded-2xl bg-white/[0.02] py-10 text-center text-sm text-white/40">{children}</div>;
+const Empty = ({ children }: { children: React.ReactNode }) => <div className="py-10 text-center text-sm text-white/40">{children}</div>;
 
 export function Loader() {
   return (
     <div className="flex flex-col items-center gap-3">
-      <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/10 border-t-violet-glow" />
+      <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/10 border-t-white" />
       <span className="text-xs text-white/40">טוען…</span>
     </div>
   );

@@ -45,7 +45,7 @@ export function SyncSheet() {
             {s.owners.map(o => <option key={o.name} value={o.name} className="bg-ink-800">{o.name}</option>)}
           </select></label>
       </div>
-      <pre ref={logRef} dir="ltr" className="mt-4 h-48 overflow-auto whitespace-pre-wrap rounded-2xl border border-white/[0.06] bg-black/50 p-3 font-mono text-[11px] leading-relaxed text-emerald-200/80">
+      <pre ref={logRef} dir="ltr" className="mt-4 h-48 overflow-auto whitespace-pre-wrap rounded-xl border border-white/[0.06] bg-black/50 p-3 font-mono text-[11px] leading-relaxed text-white/70">
         {log || 'ממתין…'}{busy && <span className="animate-pulse">▍</span>}
       </pre>
     </Sheet>
@@ -102,7 +102,7 @@ export function AddSheet() {
           <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
             {cats.map(c => (
               <button key={c.id} onClick={() => setF({ ...f, cat: c.id })} aria-pressed={f.cat === c.id}
-                className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl border px-3 text-sm transition ${f.cat === c.id ? 'border-violet-glow/60 bg-violet-glow/20 text-white' : 'border-white/10 bg-white/[0.03] text-white/65'}`}>
+                className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm transition ${f.cat === c.id ? 'border-violet-glow/60 bg-violet-glow/20 text-white' : 'border-white/10 bg-white/[0.03] text-white/65'}`}>
                 {c.icon} {c.name}
               </button>
             ))}
@@ -158,7 +158,7 @@ export function RecurringSheet() {
             const cat = s.categories.find(c => c.id === r.category_id);
             const active = r.active === 1;
             return (
-              <li key={r.id} className={`flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] p-3 ${active ? '' : 'opacity-55'}`}>
+              <li key={r.id} className={`flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.03] p-3 ${active ? '' : 'opacity-55'}`}>
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/5 text-lg">{cat?.icon || '📦'}</span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{r.merchant_name} <span className="text-xs font-normal text-white/40">· יום {r.day_of_month}</span></div>
@@ -178,7 +178,7 @@ export function RecurringSheet() {
         </ul>
       )}
       {adding ? (
-        <div className="mt-4 space-y-3 rounded-3xl border border-violet-glow/25 bg-violet-glow/[0.05] p-4">
+        <div className="mt-4 space-y-3 rounded-xl border border-violet-glow/25 bg-violet-glow/[0.05] p-4">
           <div className="grid grid-cols-2 gap-3">
             <label className="col-span-2 sm:col-span-1"><span className="label">שם</span><input className="field" value={f.merchant} onChange={e => setF({ ...f, merchant: e.target.value })} placeholder="שכר דירה" /></label>
             <label><span className="label">סכום ₪</span><input className="field" inputMode="decimal" value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} /></label>
@@ -262,7 +262,7 @@ export function MerchantsSheet() {
           {rows.slice(0, 300).map(m => {
             const ruled = rules[m.merchant_key];
             return (
-              <li key={m.merchant_key} className="grid grid-cols-1 items-center gap-2 rounded-2xl border border-white/[0.05] bg-white/[0.025] p-3 sm:grid-cols-[1fr_220px]">
+              <li key={m.merchant_key} className="grid grid-cols-1 items-center gap-2 rounded-xl border border-white/[0.05] bg-white/[0.025] p-3 sm:grid-cols-[1fr_220px]">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5 font-medium">
                     <span className="truncate">{m.display_name || '—'}</span>
@@ -310,7 +310,7 @@ export function CategoriesSheet() {
             <li key={c.id} className="flex items-center gap-2">
               <input aria-label="אייקון" className="field !w-14 !px-0 text-center text-lg" value={d.icon} onChange={e => setDraft({ ...draft, [c.id]: { ...d, icon: e.target.value } })} />
               <input aria-label="שם" className="field flex-1" value={d.name} onChange={e => setDraft({ ...draft, [c.id]: { ...d, name: e.target.value } })} onKeyDown={e => e.key === 'Enter' && save(c.id)} />
-              <button className={saved === c.id ? 'btn !bg-emerald-500/80' : dirty ? 'btn-primary' : 'btn-ghost'} onClick={() => save(c.id)} disabled={!dirty && saved !== c.id}>
+              <button className={saved === c.id ? 'btn !bg-moss !text-ink' : dirty ? 'btn-primary' : 'btn-ghost'} onClick={() => save(c.id)} disabled={!dirty && saved !== c.id}>
                 {saved === c.id ? '✓' : 'שמירה'}
               </button>
             </li>
@@ -344,7 +344,7 @@ export function DangerSheet() {
     <Sheet open={open} onClose={s.closeSheet} title={<span className="text-rose-glow">איפוס מסד הנתונים</span>}
       footer={<button className="btn w-full bg-rose-glow text-white" disabled={!ok || busy} onClick={reset}>{busy ? 'מוחק…' : 'מחק הכל'}</button>}>
       <div className="space-y-4 text-sm text-white/75">
-        <div className="rounded-2xl border border-rose-glow/25 bg-rose-glow/[0.07] p-4 leading-relaxed">
+        <div className="rounded-xl border border-rose-glow/25 bg-rose-glow/[0.07] p-4 leading-relaxed">
           {stats ? <>יימחקו <b>{fmt0(stats.total)}</b> עסקאות מהתקופה {stats.earliest} ← {stats.latest}.</> : 'כל העסקאות יימחקו.'}
           <br />גיבוי נכתב קודם לתיקייה <code dir="ltr" className="rounded bg-black/40 px-1">.backups/</code>. חוקי סוחרים נשמרים.
         </div>

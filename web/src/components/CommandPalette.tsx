@@ -93,7 +93,7 @@ export function CommandPalette() {
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[90]" style={vh ? { height: vh } : undefined}>
-          <motion.div className="absolute inset-0 bg-black/65 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close} />
+          <motion.div className="absolute inset-0 bg-black/65 " initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close} />
           <motion.div role="dialog" aria-modal="true" aria-label="חיפוש ופעולות"
             initial={{ opacity: 0, y: -16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10, scale: .98 }}
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
@@ -112,7 +112,7 @@ export function CommandPalette() {
                   <div key={c.id}>
                     {head && <div className="section-title px-3 pb-1 pt-3">{head}</div>}
                     <button data-i={i} onClick={c.run} onPointerMove={() => setSel(i)}
-                      className={`flex min-h-[48px] w-full items-center gap-3 rounded-2xl px-3 text-start transition-colors ${i === sel ? 'bg-violet-glow/20 text-white' : 'text-white/75'}`}>
+                      className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-start transition-colors ${i === sel ? 'bg-violet-glow/20 text-white' : 'text-white/75'}`}>
                       <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${i === sel ? 'bg-violet-glow/30' : 'bg-white/5'}`}>{c.icon}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm">{c.label}</span>

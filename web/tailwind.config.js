@@ -1,27 +1,38 @@
 /** @type {import('tailwindcss').Config} */
+// "Evening paper" palette: a flat warm-black ground, warm paper text, one violet
+// accent used sparingly. `white` is remapped to the paper tone, so every
+// text-white/xx and border-white/xx in the app reads warm rather than blue-white.
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        ink: { DEFAULT: '#07060d', 900: '#0b0a14', 800: '#100e1c', 700: '#171428' },
-        violet: { glow: '#7c5cff', soft: '#a78bfa' },
-        cyan: { glow: '#22d3ee' },
-        rose: { glow: '#ff5c8a' },
-        primary: '#7c5cff',
+        white: '#efe9df',
+        ink: { DEFAULT: '#0f0e12', 900: '#131217', 800: '#18171d', 700: '#201e26' },
+        violet: { glow: '#9277ff', soft: '#bcaaff' },
+        cyan: { glow: '#67c6bb' },
+        rose: { glow: '#ff7a6b' },
+        moss: '#9fd18b',
+        primary: '#9277ff',
       },
-      fontFamily: { sans: ['"Heebo Variable"', 'Heebo', 'system-ui', 'sans-serif'] },
+      fontFamily: {
+        sans: ['"IBM Plex Sans Hebrew"', 'system-ui', 'sans-serif'],
+        display: ['"Frank Ruhl Libre"', '"IBM Plex Sans Hebrew"', 'serif'],
+      },
       boxShadow: {
-        glow: '0 0 40px -8px rgba(124,92,255,.55)',
-        'glow-cyan': '0 0 40px -10px rgba(34,211,238,.5)',
+        glow: '0 0 0 1px rgba(146,119,255,.35)',
+        'glow-cyan': '0 0 0 1px rgba(103,198,187,.35)',
+        lift: '0 18px 40px -24px rgba(0,0,0,.9)',
       },
       keyframes: {
         'spin-slow': { to: { transform: 'rotate(360deg)' } },
         shimmer: { '0%': { backgroundPosition: '-200% 0' }, '100%': { backgroundPosition: '200% 0' } },
+        drift: { '0%,100%': { backgroundPosition: '0% 50%' }, '50%': { backgroundPosition: '100% 50%' } },
       },
       animation: {
         'spin-slow': 'spin-slow 6s linear infinite',
         shimmer: 'shimmer 2.2s linear infinite',
+        drift: 'drift 14s ease-in-out infinite',
       },
     },
   },

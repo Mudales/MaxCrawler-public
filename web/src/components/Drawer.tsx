@@ -78,7 +78,7 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
 function Item({ icon, tone, children, onClick, meta, danger }: { icon: ReactNode; tone: string; children: ReactNode; onClick: () => void; meta?: string; danger?: boolean }) {
   return (
     <button onClick={onClick}
-      className={`flex min-h-[52px] w-full items-center gap-3 rounded-2xl px-3 text-start text-[15px] transition ${danger ? 'text-rose-glow hover:bg-rose-glow/10' : 'text-white/85 hover:bg-white/[0.06]'}`}>
+      className={`flex min-h-[52px] w-full items-center gap-3 rounded-xl px-3 text-start text-[15px] transition ${danger ? 'text-rose-glow hover:bg-rose-glow/10' : 'text-white/85 hover:bg-white/[0.06]'}`}>
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={{ background: `${tone}1f`, color: tone }}>{icon}</span>
       <span className="flex-1">{children}</span>
       {meta && <span className="chip !py-0.5">{meta}</span>}

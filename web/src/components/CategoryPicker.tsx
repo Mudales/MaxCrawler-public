@@ -33,7 +33,7 @@ export function CategoryPicker({ txn, onClose }: { txn: Txn | null; onClose: () 
           return (
             <button key={c.id} disabled={busy}
               onClick={() => txn && apply(() => api.setTxnCategory(txn.id, txn.source, c.id), `סווג כ־${c.name}`)}
-              className={`flex min-h-[52px] items-center gap-2.5 rounded-2xl border px-3 text-start text-sm transition ${on ? 'border-violet-glow/60 bg-violet-glow/15' : 'border-white/[0.07] bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.06]'}`}>
+              className={`flex min-h-[52px] items-center gap-2.5 rounded-xl border px-3 text-start text-sm transition ${on ? 'border-violet-glow/60 bg-violet-glow/15' : 'border-white/[0.07] bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.06]'}`}>
               <span className="text-lg">{c.icon}</span><span className="line-clamp-2 leading-tight">{c.name}</span>
             </button>
           );

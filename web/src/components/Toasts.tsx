@@ -10,8 +10,8 @@ export function Toasts() {
         {toasts.map(t => (
           <motion.div key={t.id} layout
             initial={{ opacity: 0, y: 20, scale: .95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: .95 }}
-            className="glass-strong pointer-events-auto flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm">
-            {t.tone === 'err' ? <AlertTriangle size={18} className="text-rose-glow" /> : <CheckCircle2 size={18} className="text-emerald-300" />}
+            className="glass-strong pointer-events-auto flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm">
+            {t.tone === 'err' ? <AlertTriangle size={18} className="text-rose-glow" /> : <CheckCircle2 size={18} className="text-moss" />}
             {t.msg}
           </motion.div>
         ))}
