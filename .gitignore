@@ -209,3 +209,8 @@ transactions.db
 .sessions/
 # local backups (contains a copy of transactions.db)
 .backups/
+
+# web dashboard build
+web/node_modules/
+web/dist/
+site/

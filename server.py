@@ -9,8 +9,9 @@ import os
 import subprocess
 import sys
 import logging
+from pathlib import Path
 
-from flask import Flask, jsonify, request, send_file
+from flask import Flask, abort, jsonify, request, send_file, send_from_directory
 
 import api_v1
 from config import load_config
@@ -74,9 +75,50 @@ def _enrich(row: dict, cat_lookup: dict) -> dict:
 
 # ── routes ─────────────────────────────────────────────────────────────────
 
+# The dashboard. `web/` builds to a static app (see docs/UI.md); when that build is
+# present it is served at "/", and the original single-file dashboard stays at
+# /classic. Without a build, "/" falls back to max.html so a checkout that never ran
+# `npm run build` still works. WEB_DIST lets the Docker image keep its build outside
+# the bind-mounted project directory.
+_HERE = Path(__file__).resolve().parent
+WEB_DIST = Path(os.getenv("WEB_DIST") or _HERE / "web" / "dist")
+_CLASSIC = _HERE / "max.html"
+
+
+def _has_web_build() -> bool:
+    return (WEB_DIST / "index.html").is_file()
+
+
 @app.route("/")
 def index():
-    return send_file("max.html")
+    if _has_web_build():
+        resp = send_from_directory(WEB_DIST, "index.html")
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+    return send_file(_CLASSIC)
+
+
+@app.route("/classic")
+@app.route("/classic/")
+def classic():
+    return send_file(_CLASSIC)
+
+
+@app.route("/<path:filename>")
+def web_static(filename):
+    """Files of the web build: hashed assets, the service worker, manifest, icons.
+
+    Registered last and matched only when no /api route did, so it never shadows the
+    API. send_from_directory refuses paths that escape WEB_DIST.
+    """
+    if not _has_web_build() or filename.startswith("api/"):
+        abort(404)
+    resp = send_from_directory(WEB_DIST, filename)
+    if filename.startswith("assets/"):
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif filename in ("sw.js", "registerSW.js", "manifest.webmanifest"):
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
 
 
 @app.route("/api/owners")

@@ -244,6 +244,10 @@ Also available from the dashboard's ☰ menu.
 
 ## Dashboard
 
+`/` is a React web app (`web/`) that works on a phone as well as a desktop and installs
+as an app (PWA, opens offline from the last sync). The original single-file dashboard
+stays at `/classic`. Both read the same `/api`. Details in [docs/UI.md](docs/UI.md).
+
 Three tabs: **סקירה** (summary, category breakdown, transactions), **קטגוריות**
 (per-category cards with monthly bars) and **תובנות** (trends and anomalies). Everything else — sync, recurring expenses,
 merchant rules, category editing, CSV export, the reset — lives in the ☰ drawer.
@@ -264,7 +268,8 @@ MaxCrawler/
 ├── api_v1.py           — token-authenticated REST API
 ├── server.py           — Flask app
 ├── sync.py             — CLI sync
-├── max.html            — dashboard (vanilla JS, no external libraries)
+├── web/                — dashboard web app (React, Vite, Tailwind, PWA)
+├── max.html            — classic dashboard at /classic (vanilla JS)
 └── docs/               — DATA-MODEL, CATEGORIES, MIGRATIONS, API, UI, INSIGHTS
 ```
 
@@ -272,13 +277,25 @@ MaxCrawler/
 
 `demo/build.py` generates a synthetic ledger (two invented people, three cards, no real
 data), loads it through the real `TransactionDB`, records what the Flask routes answer,
-and writes a static site to `site/`: `max.html` unchanged plus `demo/demo-api.js`, which
-answers the dashboard's `fetch('/api/…')` calls in the browser. The Pages workflow in
+and writes a static site to `site/`: the built web app (and `max.html` under `classic/`)
+plus `demo/demo-api.js`, which answers the dashboard's `fetch('/api/…')` calls in the
+browser. Without a `web/dist` build it falls back to `max.html` alone. The Pages workflow in
 `.github/workflows/pages.yml` rebuilds it on every push to `main`.
 
 ```bash
+(cd web && npm ci && npm run build)
 python demo/build.py && python -m http.server -d site 8000
 ```
+
+## Development
+
+```bash
+python server.py                 # API on :5000
+cd web && npm install && npm run dev   # UI on :5173, /api proxied to :5000
+```
+
+`npm run build` writes `web/dist/`, which `server.py` serves at `/`. Docker builds it
+for you (see `Dockerfile`).
 
 ## Data safety
 

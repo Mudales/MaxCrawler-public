@@ -9,9 +9,11 @@ Build the static GitHub Pages demo into ./site.
 2. Start the real Flask app against that database and record what its /api routes
    answer — transactions, categories, merchants, and the insights for every month and
    person, since those are computed by insights.py and are not re-implemented in JS.
-3. Copy max.html unchanged except for one injected <script>, demo/demo-api.js, which
-   stands in for the server: it answers the dashboard's fetch() calls from the recorded
-   data and keeps edits in memory.
+3. Publish the dashboard with one injected <script>, demo/demo-api.js, which stands in
+   for the server: it answers the dashboard's fetch() calls from the recorded data and
+   keeps edits in memory. The web app (web/dist, built by `npm run build` in web/) is
+   the site's index; the original max.html is published unchanged at classic/. Without
+   a web build, max.html is the index, as before.
 
 No real credentials or data are involved at any point.
 """
@@ -28,6 +30,30 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "demo"))
 
 import generate as gen  # noqa: E402
+
+
+def _inject(html: str, src: str, marker: str) -> str:
+    assert marker in html, f"page no longer has {marker!r} to inject the demo API before"
+    return html.replace(marker, f'<script src="{src}"></script>\n' + marker, 1)
+
+
+def _write_pages(site: Path):
+    classic = (ROOT / "max.html").read_text(encoding="utf-8")
+    web = ROOT / "web" / "dist"
+    if (web / "index.html").is_file():
+        shutil.copytree(web, site, dirs_exist_ok=True)
+        index = (web / "index.html").read_text(encoding="utf-8")
+        # Before the module script: demo-api.js must patch fetch() before the app runs.
+        (site / "index.html").write_text(
+            _inject(index, "demo-api.js", '<script type="module"'), encoding="utf-8")
+        (site / "classic").mkdir(exist_ok=True)
+        (site / "classic" / "index.html").write_text(
+            _inject(classic, "../demo-api.js", "<script>"), encoding="utf-8")
+        print("  web app at /, classic dashboard at /classic/")
+    else:
+        print("  no web/dist build — publishing max.html as the index")
+        (site / "index.html").write_text(
+            _inject(classic, "demo-api.js", "<script>"), encoding="utf-8")
 
 
 def main():
@@ -115,11 +141,7 @@ def main():
         json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     shutil.copy(ROOT / "demo" / "demo-api.js", SITE / "demo-api.js")
 
-    html = (ROOT / "max.html").read_text(encoding="utf-8")
-    marker = "<script>"
-    assert marker in html, "max.html no longer has an inline <script> to inject before"
-    html = html.replace(marker, '<script src="demo-api.js"></script>\n' + marker, 1)
-    (SITE / "index.html").write_text(html, encoding="utf-8")
+    _write_pages(SITE)
     (SITE / ".nojekyll").write_text("")
 
     shutil.rmtree(tmp, ignore_errors=True)
